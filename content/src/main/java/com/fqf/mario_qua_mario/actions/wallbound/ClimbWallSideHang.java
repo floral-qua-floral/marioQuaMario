@@ -96,7 +96,7 @@ public class ClimbWallSideHang extends ClimbWall implements WallboundActionDefin
 						EvaluatorEnvironment.CLIENT_ONLY,
 						SizeChangeBehavior.AUTOMATIC,
 						data -> data.setVelocity(Vec3d.ZERO),
-						this.getSideHangTransitionClientsExecutor()
+						(data, isSelf, seed) -> ClimbTransitions.playWallStepSound(data, seed, this.isIntangible())
 				)
 		);
 	}

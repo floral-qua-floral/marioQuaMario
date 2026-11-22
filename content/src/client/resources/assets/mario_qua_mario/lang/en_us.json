@@ -72,8 +72,14 @@
 
   "tag.item.mario_qua_mario.enchantable.pulverizing": "Enchantable with Pulverizing",
   "tag.item.mario_qua_mario.power_ups": "Power-ups for Mario",
-  "tag.item.mario_qua_mario.edible_power_ups": "Edible power-ups for Mario",
-  "tag.item.mario_qua_mario.less_nutritious_power_ups": "Less nutritious power-ups for Mario",
+  "tag.item.mario_qua_mario.power_ups.edible": "Edible power-ups for Mario",
+  "tag.item.mario_qua_mario.power_ups.edible.nutritious": "Nutritious power-ups for Mario",
+  "tag.item.mario_qua_mario.power_ups.edible.nutritious.mushroom": "Mushrooms for Mario",
+  "tag.item.mario_qua_mario.power_ups.edible.lean": "Lean meal power-ups for Mario",
+  "tag.item.mario_qua_mario.power_ups.edible.lean.flower": "Flowers for Mario",
+  "tag.item.mario_qua_mario.power_ups.edible.lean.leaf": "Leaves for Mario",
+  "tag.item.mario_qua_mario.power_ups.inedible": "Inedible power-ups for Mario",
+  "tag.item.mario_qua_mario.power_ups.inedible.suit": "Suits for Mario",
 
   "origin.mario_qua_mario.mario.name": "Mario",
   "origin.mario_qua_mario.mario.description": "Fight and explore using a combination of power-ups and acrobatic moves!",
@@ -82,9 +88,9 @@
   "origin.mario_qua_mario.toadette.name": "Toadette",
   "origin.mario_qua_mario.toadette.description": "Toadette has the same features and attributes as Mario, but she's also a mushroom, and a girl.",
   "origin.mario_qua_mario.wario.name": "Wario",
-  "origin.mario_qua_mario.wario.description": "Wario has the same features as Mario, but different attributes. He runs slower and doesn't jump as high, but he deals more damage and his baps are stronger.",
+  "origin.mario_qua_mario.wario.description": "Wario has the same features as Mario, but different attributes. He runs slower and doesn't jump as high, but he deals more damage and can crush tougher blocks.",
   "origin.mario_qua_mario.customizable_toad.name": "Custom Toad",
-  "origin.mario_qua_mario.customizable_toad.description": "Play as a Toad, with a customizable appearance! Toads have the same features as Mario, but different attributes. They run faster but don't jump as high.",
+  "origin.mario_qua_mario.customizable_toad.description": "Play as a Toad, with a fully customizable appearance! Toads have the same features as Mario, but different attributes. They run faster but don't jump as high.",
 
   "commands.mario_qua_mario.freeze.failed": "Target cannot be encased in ice",
   "commands.mario_qua_mario.freeze.success.single": "Encased %s in ice",

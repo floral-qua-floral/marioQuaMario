@@ -145,20 +145,28 @@ public class ClimbTransitions {
 		BlockSoundGroup group = state.getSoundGroup();
 		data.playSound(group.getStepSound(), group.getPitch(), group.getVolume() * 0.15F, seed);
 	}
-	public static void playIntangibleWallStepSound(CfaClientData data, long seed) {
-		playStepSound(data, seed, data.getPlayer().getBlockStateAtPos());
-	}
-	public static void playSolidWallStepSound(CfaClientData data, long seed) {
+
+	public static void playWallStepSound(CfaClientData data, long seed, boolean isIntangible) {
 		if(data.getPlayer().isSneaky()) return;
-		WallboundActionDefinition.WallInfo wall = HelperGetter.getWallboundActionHelper().getWallInfo((CfaReadableMotionData) data);
-		World world = data.getPlayer().getWorld();
-		for(BlockPos block : wall.getWallBlocks(1)) {
-			BlockState blockState = world.getBlockState(block);
-			if(ClimbTransitions.canClimbBlock(blockState, Direction.fromRotation(wall.getWallYaw()))) {
-				playStepSound(data, seed, blockState);
+
+		BlockState state;
+		if(isIntangible) state = data.getPlayer().getBlockStateAtPos();
+		else {
+			WallboundActionDefinition.WallInfo wall = HelperGetter.getWallboundActionHelper().getWallInfo(data);
+			World world = data.getPlayer().getWorld();
+			findClimbableBlockState: {
+				for(BlockPos block : wall.getWallBlocks(1)) {
+					BlockState checkBlockState = world.getBlockState(block);
+					if(ClimbTransitions.canClimbBlock(checkBlockState, Direction.fromRotation(wall.getWallYaw()))) {
+						state = checkBlockState;
+						break findClimbableBlockState;
+					}
+				}
 				return;
 			}
 		}
+
+		playStepSound(data, seed, state);
 	}
 
 	private static ActionTransitionDetails makeNonSolidClimbingTransition(Identifier targetActionID, boolean directionality) {
@@ -173,7 +181,7 @@ public class ClimbTransitions {
 				},
 				(data, isSelf, seed) -> {
 					data.voice(Voicelines.DUCK_JUMP, seed);
-					playIntangibleWallStepSound(data, seed);
+					playWallStepSound(data, seed, true);
 				}
 		);
 	}
@@ -193,7 +201,10 @@ public class ClimbTransitions {
 			EvaluatorEnvironment.CLIENT_ONLY,
 			SizeChangeBehavior.AUTOMATIC,
 			data -> data.setForwardStrafeVel(0, 0),
-			(data, isSelf, seed) -> data.voice(Voicelines.DUCK_JUMP, seed)
+			(data, isSelf, seed) -> {
+				data.voice(Voicelines.DUCK_JUMP, seed);
+				playWallStepSound(data, seed, false);
+			}
 	);
 
 	public static float yawOf(@Nullable Direction direction) {

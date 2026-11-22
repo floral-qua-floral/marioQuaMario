@@ -1,6 +1,7 @@
 {
   "replace": false,
   "values": [
-    "#mario_qua_mario:edible_power_ups"
+    "#mario_qua_mario:power_ups/edible",
+    "#mario_qua_mario:power_ups/inedible"
   ]
 }

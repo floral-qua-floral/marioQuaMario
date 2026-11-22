@@ -4,6 +4,7 @@ import com.fqf.charaformact.cfadata.CfaMoveableData;
 import com.fqf.charaformact.cfadata.CfaPlayerData;
 import com.fqf.charaformact.cfadata.CfaServerPlayerData;
 import com.fqf.charaformact.util.AdvancedWallInfo;
+import com.fqf.charaformact_api.cfadata.CfaData;
 import com.fqf.charaformact_api.cfadata.CfaReadableMotionData;
 import com.fqf.charaformact_api.cfadata.CfaTravelData;
 import com.fqf.charaformact_api.definitions.states.actions.*;
@@ -245,7 +246,7 @@ public class UniversalActionDefinitionHelper implements
 	}
 
 	@Override
-	public AdvancedWallInfo getWallInfo(CfaReadableMotionData data) {
+	public AdvancedWallInfo getWallInfo(CfaData data) {
 		return((CfaPlayerData) data).getWallInfo();
 	}
 

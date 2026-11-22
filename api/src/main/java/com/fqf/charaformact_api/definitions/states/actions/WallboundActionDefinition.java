@@ -1,5 +1,6 @@
 package com.fqf.charaformact_api.definitions.states.actions;
 
+import com.fqf.charaformact_api.cfadata.CfaData;
 import com.fqf.charaformact_api.cfadata.CfaReadableMotionData;
 import com.fqf.charaformact_api.cfadata.CfaTravelData;
 import com.fqf.charaformact_api.definitions.states.actions.util.ActionTransitionDetails;
@@ -74,7 +75,7 @@ public interface WallboundActionDefinition extends IncompleteActionDefinition {
 	 * Contains a number of methods intended to help with the creation of Wallbound Actions.
 	 */
 	interface WallboundActionHelper extends GenericActionDefinition.TransitionHelper {
-		WallInfo getWallInfo(CfaReadableMotionData data);
+		WallInfo getWallInfo(CfaData data);
 
 		float getAngleDifference(float alfa, float bravo);
 

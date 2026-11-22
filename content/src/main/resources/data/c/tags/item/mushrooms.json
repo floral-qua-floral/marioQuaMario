@@ -1,7 +1,6 @@
 {
   "replace": false,
   "values": [
-    "mario_qua_mario:super_mushroom",
-    "mario_qua_mario:mini_mushroom"
+    "#mario_qua_mario:power_ups/edible/nutritious/mushroom"
   ]
 }

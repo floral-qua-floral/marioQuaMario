@@ -1,0 +1,17 @@
+{
+  "replace": false,
+  "values": [
+    {
+      "id": "oreganized:silver_bars",
+      "required": false
+    },
+    {
+      "id": "oreganized:blemished_silver_bars",
+      "required": false
+    },
+    {
+      "id": "oreganized:tarnished_silver_bars",
+      "required": false
+    }
+  ]
+}

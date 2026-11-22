@@ -151,8 +151,10 @@ public class ClimbWall implements WallboundActionDefinition {
 
 	@Override
 	public void commonTick(CfaData data) {
+		WallInfo wall = HelperGetter.getWallboundActionHelper().getWallInfo(data);
+
 		CommonClimbProgress climb = data.get(COMMON_CLIMB_PROGRESS);
-		Vec3d delta = data.getPlayer().getPos().subtract(climb.prevPos);
+		Vec3d delta = data.getPlayer().getPos().subtract(climb.prevPos).rotateY(wall.getWallYaw() * MathHelper.RADIANS_PER_DEGREE);
 
 		double deltaY = delta.y;
 		double absDeltaY = Math.abs(deltaY);
@@ -170,14 +172,9 @@ public class ClimbWall implements WallboundActionDefinition {
 			do climb.nextStepSound += MathHelper.PI; while(climb.progress > climb.nextStepSound);
 
 			if(!data.getPlayer().isSneaky()) {
-				if(data.isClient() && data instanceof CfaClientData clientData) {
-					long seed = data.getPlayer().getRandom().nextLong();
-					if(this.isIntangible())
-						ClimbTransitions.playSolidWallStepSound(clientData, seed);
-					else
-						ClimbTransitions.playIntangibleWallStepSound(clientData, seed);
-				}
-				else
+				if(data.isClient() && data instanceof CfaClientData clientData)
+					ClimbTransitions.playWallStepSound(clientData, data.getPlayer().getRandom().nextLong(), this.isIntangible());
+				else if(!data.getPlayer().isSneaky())
 					data.getPlayer().emitGameEvent(GameEvent.STEP);
 			}
 		}
@@ -216,10 +213,6 @@ public class ClimbWall implements WallboundActionDefinition {
 
 	public static final float MIN_DEVIATION_TO_SIDE_HANG = 99;
 
-	protected ActionTransitionDetails.ClientsExecutor getSideHangTransitionClientsExecutor() {
-		return null;
-	}
-
 	@Override
 	public void accumulateBasicTransitions(ImmutableList.Builder<ActionTransitionDetails> builder, WallboundActionHelper helper) {
 		builder.add(new ActionTransitionDetails(
@@ -231,7 +224,7 @@ public class ClimbWall implements WallboundActionDefinition {
 					data.setForwardStrafeVel(0, 0);
 					data.setYVel(Math.min(0, data.getYVel()));
 				},
-				this.getSideHangTransitionClientsExecutor()
+				(data, isSelf, seed) -> ClimbTransitions.playWallStepSound(data, seed, this.isIntangible())
 		));
 	}
 

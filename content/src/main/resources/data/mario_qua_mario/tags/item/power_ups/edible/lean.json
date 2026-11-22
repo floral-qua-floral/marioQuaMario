@@ -1,0 +1,7 @@
+{
+  "replace": false,
+  "values": [
+    "#mario_qua_mario:power_ups/edible/lean/flower",
+    "#mario_qua_mario:power_ups/edible/lean/leaf"
+  ]
+}
