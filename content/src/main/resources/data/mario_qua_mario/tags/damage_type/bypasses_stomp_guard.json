@@ -1,8 +1,11 @@
 {
   "replace": false,
   "values": [
+    "#minecraft:bypasses_invulnerability",
     "#minecraft:is_explosion",
     "#minecraft:is_player_attack",
-    "minecraft:thorns"
+    "minecraft:thorns",
+    "minecraft:magic",
+    "minecraft:indirect_magic"
   ]
 }

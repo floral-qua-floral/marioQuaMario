@@ -23,6 +23,8 @@
     "lightning.EntityStruckByLightningMixin",
     "lightning.PlayerInventoryStruckByLightningMixin",
     "lightning.PlayerStruckByLightningMixin",
+    "stomp_guard.StompGuardInvulnerabilityMixin",
+    "stomp_guard.StompGuardProhibitMeleeMixin",
     "tail_reflecting.EntityReflectabilityMixin",
     "tail_reflecting.LivingEntityReflectabilityMixin",
     "tail_reflecting.PersistentProjectileMixin",

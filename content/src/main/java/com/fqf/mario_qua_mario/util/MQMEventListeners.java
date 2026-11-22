@@ -1,6 +1,5 @@
 package com.fqf.mario_qua_mario.util;
 
-import com.fqf.charaformact_api.cfadata.CfaData;
 import com.fqf.mario_qua_mario.MarioQuaMario;
 import com.fqf.mario_qua_mario.characters.AbstractMarioSeriesCharacter;
 import com.fqf.mario_qua_mario.collision_attacks.Stomp;
@@ -14,6 +13,7 @@ import net.minecraft.entity.Entity;
 import net.minecraft.entity.EntityType;
 import net.minecraft.entity.LivingEntity;
 import net.minecraft.entity.boss.dragon.EnderDragonEntity;
+import net.minecraft.entity.damage.DamageSource;
 import net.minecraft.entity.mob.MobEntity;
 import net.minecraft.entity.mob.SkeletonEntity;
 import net.minecraft.entity.mob.ZombieEntity;
@@ -45,27 +45,8 @@ public class MQMEventListeners {
 		});
 
 		// Stomp Guard
-		ServerLivingEntityEvents.ALLOW_DAMAGE.register((entity, source, amount) -> {
-			if(entity instanceof ServerPlayerEntity mario) {
-				CfaData data = mario.cfa$getCfaData();
-				if(data.isEnabled() && data.hasPower(Powers.STOMP_GUARD) && source.isDirect() && !source.isIn(MQMTags.BYPASSES_STOMP_GUARD)) {
-					Entity attacker = source.getAttacker();
-					if(attacker != null) {
-						double marioY;
-						MarioVars vars = data.get(AbstractMarioSeriesCharacter.MARIO_DATA);
-						if(vars.stompGuardRemainingTicks > 0)
-							marioY = Math.max(mario.getY(), vars.stompGuardMinHeight);
-						else
-							marioY = mario.getY();
-
-						return !Stomp.collidingFromTop(attacker, mario, marioY, new Vec3d(0, -1, 0), false)
-								&& (!(attacker instanceof EnderDragonEntity) || !(mario.getY() > attacker.getY() + attacker.getHeight() / 2));
-					}
-				}
-			}
-
-			return true;
-		});
+		ServerLivingEntityEvents.ALLOW_DAMAGE.register((entity, source, amount) ->
+				!(entity instanceof ServerPlayerEntity mario) || !testStompGuard(mario, source));
 
 		// Striders become cold when encased; primarily intended to deal with loading a Strider that is already encased
 		IceEncasingEvents.POST_ENCASEMENT.register((entity, encasement) -> {
@@ -97,6 +78,28 @@ public class MQMEventListeners {
 			}
 			return original;
 		});
+	}
+
+	public static boolean testStompGuard(ServerPlayerEntity mario, DamageSource source) {
+		if(mario.cfa$getCfaData().hasPower(Powers.STOMP_GUARD) && source.isDirect() && !source.isIn(MQMTags.BYPASSES_STOMP_GUARD_DAMAGE_TYPES)) {
+			Entity attacker = source.getAttacker();
+			return attacker != null && testStompGuard(mario, attacker);
+		}
+		return false;
+	}
+	public static boolean testStompGuard(ServerPlayerEntity mario, Entity attacker) {
+		if(!attacker.getType().isIn(MQMTags.BYPASSES_STOMP_GUARD_ENTITIES)) {
+			double marioY;
+			MarioVars vars = mario.cfa$getCfaData().get(AbstractMarioSeriesCharacter.MARIO_DATA);
+			if(vars.stompGuardRemainingTicks > 0)
+				marioY = Math.max(mario.getY(), vars.stompGuardMinHeight);
+			else
+				marioY = mario.getY();
+
+			return Stomp.collidingFromTop(attacker, mario, marioY, new Vec3d(0, -1, 0), false)
+					&& (!(attacker instanceof EnderDragonEntity) || !(mario.getY() > attacker.getY() + attacker.getHeight() / 2));
+		}
+		return false;
 	}
 
 	private static @Nullable EntityType<? extends MobEntity> getFirstRegisteredEntityType(Identifier... ids) {

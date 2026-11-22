@@ -1,0 +1,17 @@
+{
+  "replace": false,
+  "values": [
+    {
+      "id": "quark:gold_bars",
+      "required": false
+    },
+    {
+      "id": "caverns_and_chasms:golden_bars",
+      "required": false
+    },
+    {
+      "id": "supplementaries:gold_bars",
+      "required": false
+    }
+  ]
+}

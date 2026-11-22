@@ -15,6 +15,7 @@ import net.minecraft.block.Block;
 import net.minecraft.block.BlockState;
 import net.minecraft.block.Blocks;
 import net.minecraft.block.OperatorBlock;
+import net.minecraft.block.entity.BlockEntity;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.fluid.FluidState;
@@ -165,8 +166,9 @@ public class BlockBappingUtil {
 		// Code taken from ServerPlayerInteractionManager and ClientPlayerInteractionManager.
 		BlockState blockState = world.getBlockState(pos);
 		Block block = blockState.getBlock();
+		BlockEntity blockEntity = world.getBlockEntity(pos);
 
-		if(block instanceof OperatorBlock && player.isCreativeLevelTwoOp()) {
+		if(block instanceof OperatorBlock && !player.isCreativeLevelTwoOp()) {
 			if(!world.isClient)
 				world.updateListeners(pos, blockState, blockState, Block.NOTIFY_ALL);
 			return;
@@ -188,7 +190,7 @@ public class BlockBappingUtil {
 			block.onBroken(world, pos, iDunnoWhatThisDoes);
 
 			if(!world.isClient && !player.isCreative())
-				block.afterBreak(world, player, pos, iDunnoWhatThisDoes, world.getBlockEntity(pos), ItemStack.EMPTY);
+				block.afterBreak(world, player, pos, iDunnoWhatThisDoes, blockEntity, ItemStack.EMPTY);
 		}
 	}
 

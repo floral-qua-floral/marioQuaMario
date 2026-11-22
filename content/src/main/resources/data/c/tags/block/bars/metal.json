@@ -2,10 +2,12 @@
   "replace": false,
   "values": [
     "minecraft:iron_bars",
+    "#c:bars/metal/iron",
     "#c:bars/metal/copper",
+    "#c:bars/metal/gold",
     "#c:bars/metal/silver",
     {
-      "id": "#chipped:iron_bars",
+      "id": "#addity:bars",
       "required": false
     },
     {
@@ -21,19 +23,23 @@
       "required": false
     },
     {
-      "id": "quark:gold_bars",
-      "required": false
-    },
-    {
-      "id": "#immersive_weathering:bars",
-      "required": false
-    },
-    {
-      "id": "#addity:bars",
-      "required": false
-    },
-    {
       "id": "oreganized:lead_bars",
+      "required": false
+    },
+    {
+      "id": "etcetera:bismuth_bars",
+      "required": false
+    },
+    {
+      "id": "undergarden:cloggrum_bars",
+      "required": false
+    },
+    {
+      "id": "betternether:cincinnasite_bars",
+      "required": false
+    },
+    {
+      "id": "caverns_and_chasms:tin_bars",
       "required": false
     }
   ]

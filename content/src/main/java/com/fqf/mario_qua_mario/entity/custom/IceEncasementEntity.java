@@ -386,12 +386,12 @@ public class IceEncasementEntity extends AbstractSolidMovingEntity implements Ow
 	public boolean isInvulnerableTo(DamageSource damageSource) {
 		return super.isInvulnerableTo(damageSource) || (
 				!damageSource.isIn(MQMTags.MULTIPLIES_SHATTER_DAMAGE)
-				&& damageSource.isIn(MQMTags.ENCASED_ENTITIES_IGNORE)
+				&& damageSource.isIn(MQMTags.DOES_NOT_SHATTER_ICE)
 		);
 	}
 
 	public boolean interceptDamageToOwner(DamageSource source, float amount) {
-		return source.isIn(MQMTags.ENCASED_ENTITIES_IGNORE) || this.shatter(source, amount);
+		return !source.isIn(MQMTags.DOES_NOT_SHATTER_ICE) && (source.isIn(MQMTags.ENCASED_ENTITIES_IGNORE) || this.shatter(source, amount));
 	}
 
 	@Override

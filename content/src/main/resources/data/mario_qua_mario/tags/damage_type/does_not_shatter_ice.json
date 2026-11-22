@@ -1,6 +1,7 @@
 {
   "replace": false,
   "values": [
+    "#mario_qua_mario:encased_entities_ignore",
     "#minecraft:bypasses_invulnerability",
     "#minecraft:no_knockback",
     "minecraft:magic",

@@ -12,6 +12,10 @@
     {
       "id": "oreganized:tarnished_silver_bars",
       "required": false
+    },
+    {
+      "id": "caverns_and_chasms:silver_bars",
+      "required": false
     }
   ]
 }
