@@ -2,6 +2,7 @@ package com.fqf.charaformact.util;
 
 import com.fqf.charaformact.CharaFormAct;
 import com.fqf.charaformact.bapping.BlockBappingUtil;
+import com.fqf.charaformact.cfadata.CfaPlayerData;
 import com.fqf.charaformact.cfadata.CfaServerPlayerData;
 import com.fqf.charaformact.packets.CfaPackets;
 import com.fqf.charaformact.registries.power_granting.ParsedForm;
@@ -12,6 +13,9 @@ import net.fabricmc.fabric.api.entity.event.v1.ServerPlayerEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
+import net.minecraft.entity.damage.DamageTypes;
+import net.minecraft.entity.effect.StatusEffects;
+import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.server.network.ServerPlayerEntity;
 
 public class CfaEventListeners {
@@ -36,6 +40,25 @@ public class CfaEventListeners {
 				if(data.getHealthBarCount() > 1)
 					newPlayer.setHealth(healthFullProportion * newPlayer.getMaxHealth());
 			}
+		});
+
+		ServerLivingEntityEvents.ALLOW_DEATH.register((entity, damageSource, damageAmount) -> {
+			if(entity instanceof ServerPlayerEntity player) {
+				CfaServerPlayerData data = player.cfa$getCfaData();
+				if(
+						data.isEnabled()
+						&& damageSource.isOf(DamageTypes.MAGIC)
+						&& player.hasStatusEffect(StatusEffects.POISON)
+						&& data.getCharacter().modifyIncomingDamage(data, damageSource, 1.0F) == damageAmount
+				) {
+					// Because Poison doesn't have its own damage type, we have to do this ^ dumb nonsense to try and
+					// guess whether any random Magic damage happens to be Poison. If it is, then it shouldn't be
+					// allowed to be lethal.
+					entity.setHealth(1);
+					return false;
+				}
+			}
+			return true;
 		});
 
 		ServerPlayConnectionEvents.JOIN.register((handler, sender, server) -> {
