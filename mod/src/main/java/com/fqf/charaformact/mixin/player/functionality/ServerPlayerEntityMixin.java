@@ -32,6 +32,7 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 import java.util.Objects;
+import java.util.function.BiConsumer;
 
 @Mixin(ServerPlayerEntity.class)
 public abstract class ServerPlayerEntityMixin extends PlayerEntity implements AdvCfaServerDataHolder, EntitiesMixinInterface {
@@ -45,19 +46,20 @@ public abstract class ServerPlayerEntityMixin extends PlayerEntity implements Ad
 	@Unique private long ticksAfterCollisionAttack;
 
 	@Override
-	public void move(MovementType movementType, Vec3d movement) {
+	public void cfa$wrapMove(BiConsumer<MovementType, Vec3d> wrappedMethod, MovementType movementType, Vec3d movement) {
 		CfaServerPlayerData data = this.cfa$getCfaData();
 		Vec3d oldMovement = movement;
 		long time = this.getWorld().getTime();
 		if(
 				data.isEnabled() && data.doCustomTravel(false) && !data.getAction().COLLISION_ATTACKS.isEmpty()
-				&& (movementType == MovementType.PLAYER || movementType == MovementType.SELF)
-				&& time != this.ticksAfterCollisionAttack && time != this.ticksAfterCollisionAttack - 1
+						&& (movementType == MovementType.PLAYER || movementType == MovementType.SELF)
+						&& time != this.ticksAfterCollisionAttack && time != this.ticksAfterCollisionAttack - 1
 		)
 			for (ParsedCollisionAttack collisionAttack : data.getAction().COLLISION_ATTACKS)
-				movement = collisionAttack.moveHook(data, movement);
+				if(collisionAttack.shouldAttempt(data, movement, movementType))
+					movement = collisionAttack.moveHook(data, movement);
 
-		super.move(movementType, movement);
+		wrappedMethod.accept(movementType, movement);
 		if(!oldMovement.equals(movement)) this.ticksAfterCollisionAttack = time + 1;
 	}
 

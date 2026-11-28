@@ -133,6 +133,9 @@ public class LavaBoost extends Fall implements AirborneActionDefinition {
 		return null;
 	}
 
+	public static final StateAttachmentKey<Integer> COOLDOWN =
+			StateAttachmentKey.character(() -> 1);
+
 	public static final ActionTransitionDetails MANUALLY_TRIGGERABLE_LAVA_BOOST = new ActionTransitionDetails(
 			LavaBoost.ID,
 			data -> false,

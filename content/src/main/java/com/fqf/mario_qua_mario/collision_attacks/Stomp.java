@@ -5,6 +5,7 @@ import com.fqf.charaformact_api.cfadata.CfaClientData;
 import com.fqf.charaformact_api.cfadata.CfaData;
 import com.fqf.charaformact_api.cfadata.CfaTravelData;
 import com.fqf.charaformact_api.definitions.CollisionAttackTypeDefinition;
+import com.fqf.charaformact_api.definitions.states.attachments.StateAttachmentKey;
 import com.fqf.charaformact_api.interfaces.CollisionAttackResult;
 import com.fqf.charaformact_api.util.CfaStat;
 import com.fqf.charaformact_api.util.CfaTags;
@@ -16,6 +17,7 @@ import com.fqf.mario_qua_mario.util.*;
 import net.minecraft.enchantment.Enchantment;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.EquipmentSlot;
+import net.minecraft.entity.MovementType;
 import net.minecraft.entity.mob.Monster;
 import net.minecraft.entity.projectile.TridentEntity;
 import net.minecraft.entity.vehicle.VehicleEntity;
@@ -40,6 +42,14 @@ import static com.fqf.charaformact_api.util.StatCategory.DAMAGE;
 
 public class Stomp implements CollisionAttackTypeDefinition {
 	public static final Identifier ID = MarioQuaMario.makeID("stomp");
+
+	public static final StateAttachmentKey<Integer> COOLDOWN =
+			StateAttachmentKey.character(() -> 1);
+
+	@Override
+	public boolean shouldAttempt(CfaData data, Vec3d motion, MovementType movementType) {
+		return data.getPlayer().age > data.get(COOLDOWN) || motion.y > 0;
+	}
 
 	@Override public boolean attemptsMounting() {
 		return true;
@@ -128,10 +138,13 @@ public class Stomp implements CollisionAttackTypeDefinition {
 
 	@Override
 	public void executeServer(CfaAuthoritativeData data, ItemStack equipment, Entity target, CollisionAttackResult.ExecutableResult result, boolean affectAttacker) {
-		if(affectAttacker && data.hasPower(Powers.STOMP_GUARD)) {
-			MarioVars vars = data.get(AbstractMarioSeriesCharacter.MARIO_DATA);
-			vars.stompGuardMinHeight = target.getY() + target.getHeight() + 0.15;
-			vars.stompGuardRemainingTicks = 4;
+		if(affectAttacker) {
+			data.put(COOLDOWN, data.getPlayer().age + 4);
+			if(data.hasPower(Powers.STOMP_GUARD)) {
+				MarioVars vars = data.get(AbstractMarioSeriesCharacter.MARIO_DATA);
+				vars.stompGuardMinHeight = target.getY() + target.getHeight() + 0.15;
+				vars.stompGuardRemainingTicks = 4;
+			}
 		}
 	}
 

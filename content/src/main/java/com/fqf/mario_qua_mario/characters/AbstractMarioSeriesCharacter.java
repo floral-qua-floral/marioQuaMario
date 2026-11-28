@@ -44,7 +44,7 @@ public abstract class AbstractMarioSeriesCharacter implements CharacterDefinitio
 	public float modifyIncomingDamage(CfaAuthoritativeData data, DamageSource source, float amount) {
 		float multiplier = (float) data.getPlayer().getWorld().getGameRules().get(MQMGamerules.INCOMING_DAMAGE_MULTIPLIER).get();
 
-		if(source.isIn(MQMTags.TRIGGERS_LAVA_BOOST)) {
+		if(source.isIn(MQMTags.TRIGGERS_LAVA_BOOST) && data.get(LavaBoost.COOLDOWN) < data.getPlayer().age) {
 			// See if we can find a spot to eject Mario to?
 			Vec3d ejectionLocation = LavaBoost.findLavaBoostEjectionSpot(data);
 
@@ -52,6 +52,7 @@ public abstract class AbstractMarioSeriesCharacter implements CharacterDefinitio
 				ServerPlayerEntity player = data.getPlayer();
 				player.requestTeleport(player.getX(), player.getY(), player.getZ());
 				data.forceActionTransition(Fall.ID, LavaBoost.ID);
+				data.put(LavaBoost.COOLDOWN, data.getPlayer().age + 20);
 				MarioQuaMario.LOGGER.info("Lava boost ejection to {}", ejectionLocation.y);
 				return 4 * multiplier;
 			}

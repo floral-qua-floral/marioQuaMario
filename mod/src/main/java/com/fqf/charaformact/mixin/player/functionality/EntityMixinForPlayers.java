@@ -7,6 +7,7 @@ import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import net.minecraft.block.BlockState;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.EntityPose;
+import net.minecraft.entity.MovementType;
 import net.minecraft.server.network.ServerPlayerEntity;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.Vec3d;
@@ -72,5 +73,10 @@ public class EntityMixinForPlayers implements EntitiesMixinInterface {
 	@ModifyReturnValue(method = "getPose", at = @At("RETURN"))
 	private EntityPose allowGetAlternatePose(EntityPose original) {
 		return this.cfa$replaceCurrentPose(original);
+	}
+
+	@WrapMethod(method = "move")
+	private void wrapMove(MovementType movementType, Vec3d movement, Operation<Void> original) {
+		this.cfa$wrapMove(original::call, movementType, movement);
 	}
 }

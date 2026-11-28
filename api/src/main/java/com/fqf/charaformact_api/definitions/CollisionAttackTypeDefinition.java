@@ -7,6 +7,7 @@ import com.fqf.charaformact_api.cfadata.CfaTravelData;
 import com.fqf.charaformact_api.interfaces.CollisionAttackResult;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.EquipmentSlot;
+import net.minecraft.entity.MovementType;
 import net.minecraft.item.ItemStack;
 import net.minecraft.server.network.ServerPlayerEntity;
 import net.minecraft.util.Identifier;
@@ -18,6 +19,10 @@ import org.jetbrains.annotations.Nullable;
 import java.util.List;
 
 public interface CollisionAttackTypeDefinition {
+	default boolean shouldAttempt(CfaData data, Vec3d motion, MovementType movementType) {
+		return true;
+	}
+
 	boolean attemptsMounting();
 	default @NotNull PainfulCollisionResponse definePainfulCollisionResponse() {
 		return PainfulCollisionResponse.INJURY;

@@ -16,6 +16,7 @@ import it.unimi.dsi.fastutil.floats.FloatFloatPair;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.EquipmentSlot;
 import net.minecraft.entity.LivingEntity;
+import net.minecraft.entity.MovementType;
 import net.minecraft.entity.damage.DamageSource;
 import net.minecraft.entity.damage.DamageType;
 import net.minecraft.item.ItemStack;
@@ -65,6 +66,10 @@ public class ParsedCollisionAttack extends ParsedCfaThing {
 				"Collision attack type " + this.ID + " transitions into action " + targetActionID
 				+ " when a collision occurs with result " + result + ", however that action isn't registered!!!");
 		this.POST_COLLISION_ACTIONS.put(result, targetAction);
+	}
+
+	public boolean shouldAttempt(CfaServerPlayerData data, Vec3d movement, MovementType movementType) {
+		return this.DEFINITION.shouldAttempt(data, movement, movementType);
 	}
 
 	public Vec3d moveHook(CfaServerPlayerData data, Vec3d movement) {
