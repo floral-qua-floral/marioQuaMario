@@ -11,6 +11,7 @@
     "LivingEntityCollisionAttackImmunityMixin",
     "RedstoneViewMixin",
     "ServerPlayNetworkHandlerMixin",
+    "bapping.WorldStoresBapInfoMixin",
     "compat.LivingEntityEmptyTravelMixin",
     "player.data.PlayerEntityCfaDataMixin",
     "player.data.ServerPlayerCfaDataMixin",

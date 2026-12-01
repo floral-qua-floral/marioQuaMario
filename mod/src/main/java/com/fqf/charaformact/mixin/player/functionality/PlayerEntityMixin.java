@@ -3,7 +3,6 @@ package com.fqf.charaformact.mixin.player.functionality;
 import com.fqf.charaformact.CharaFormAct;
 import com.fqf.charaformact.appearance.ParsedCommonAppearance;
 import com.fqf.charaformact.bapping.BlockBappingUtil;
-import com.fqf.charaformact.bapping.WorldBapsInfo;
 import com.fqf.charaformact.cfadata.CfaMoveableData;
 import com.fqf.charaformact.cfadata.CfaPlayerData;
 import com.fqf.charaformact.cfadata.injections.AdvCfaDataHolder;
@@ -213,8 +212,7 @@ public abstract class PlayerEntityMixin extends LivingEntity implements AdvCfaDa
 	@Inject(method = "isBlockBreakingRestricted", at = @At(value = "INVOKE", target = "Lnet/minecraft/entity/player/PlayerEntity;getMainHandStack()Lnet/minecraft/item/ItemStack;"), cancellable = true)
 	private void optionallyAllowBreakingBrittleBlocks(World world, BlockPos pos, GameMode gameMode, CallbackInfoReturnable<Boolean> cir) {
 		if(CfaGamerules.adventurePlayersBreakBrittleBlocks) {
-			WorldBapsInfo worldBaps = BlockBappingUtil.getBapsInfoNullable(world);
-			if(worldBaps != null && worldBaps.BRITTLE.contains(pos))
+			if(BlockBappingUtil.getBapsInfo(world).BRITTLE.contains(pos))
 				cir.setReturnValue(false);
 		}
 	}

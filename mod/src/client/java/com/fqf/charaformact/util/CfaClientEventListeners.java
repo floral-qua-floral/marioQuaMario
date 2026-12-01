@@ -30,8 +30,7 @@ public class CfaClientEventListeners {
 
 		WorldRenderEvents.AFTER_ENTITIES.register((worldRenderContext) -> {
 			ClientWorld world = worldRenderContext.world();
-			WorldBapsInfo worldBaps = BlockBappingUtil.getBapsInfoNullable(world);
-			if(worldBaps == null) return;
+			WorldBapsInfo worldBaps = BlockBappingUtil.getBapsInfo(world);
 			MatrixStack matrixStack = worldRenderContext.matrixStack();
 			assert matrixStack != null;
 			Vec3d cameraPos = worldRenderContext.camera().getPos();

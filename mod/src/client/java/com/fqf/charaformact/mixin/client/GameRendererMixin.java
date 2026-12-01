@@ -2,7 +2,6 @@ package com.fqf.charaformact.mixin.client;
 
 import com.fqf.charaformact.appearance.ParsedClientAppearance;
 import com.fqf.charaformact.bapping.BlockBappingUtil;
-import com.fqf.charaformact.bapping.WorldBapsInfo;
 import com.fqf.charaformact.cfadata.CfaPlayerData;
 import com.fqf.charaformact.util.CfaGamerules;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
@@ -60,11 +59,8 @@ public class GameRendererMixin {
 	private void optionallyRenderOutlineOnBrittleBlocks(CallbackInfoReturnable<Boolean> cir) {
 		assert this.client.world != null && this.client.crosshairTarget != null;
 		if(CfaGamerules.adventurePlayersBreakBrittleBlocks) {
-			WorldBapsInfo worldBaps = BlockBappingUtil.getBapsInfoNullable(this.client.world);
-			if(worldBaps != null) {
-				if(worldBaps.BRITTLE.contains(((BlockHitResult) this.client.crosshairTarget).getBlockPos()))
-					cir.setReturnValue(true);
-			}
+			if(BlockBappingUtil.getBapsInfo(this.client.world).BRITTLE.contains(((BlockHitResult) this.client.crosshairTarget).getBlockPos()))
+				cir.setReturnValue(true);
 		}
 	}
 }

@@ -1,7 +1,6 @@
 package com.fqf.charaformact.mixin;
 
 import com.fqf.charaformact.bapping.BlockBappingUtil;
-import com.fqf.charaformact.bapping.WorldBapsInfo;
 import net.minecraft.block.AbstractBlock;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.world.BlockView;
@@ -15,11 +14,8 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 public class AbstractBlockStateMixin {
 	@Inject(method = "getHardness", at = @At("HEAD"), cancellable = true)
 	private void getBrittleHardness(BlockView world, BlockPos pos, CallbackInfoReturnable<Float> cir) {
-		if(world instanceof World trueWorld && BlockBappingUtil.shouldApplyHardnessMixin()) {
-			WorldBapsInfo worldBaps = BlockBappingUtil.getBapsInfoNullable(trueWorld);
-			if(worldBaps != null && worldBaps.BRITTLE.contains(pos)) {
+		if(world instanceof World trueWorld && BlockBappingUtil.shouldApplyHardnessMixin())
+			if(BlockBappingUtil.getBapsInfo(trueWorld).BRITTLE.contains(pos))
 				cir.setReturnValue(0F);
-			}
-		}
 	}
 }

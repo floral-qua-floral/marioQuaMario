@@ -1,7 +1,6 @@
 package com.fqf.charaformact.mixin;
 
 import com.fqf.charaformact.bapping.BlockBappingUtil;
-import com.fqf.charaformact.bapping.WorldBapsInfo;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.Direction;
 import net.minecraft.world.RedstoneView;
@@ -16,8 +15,7 @@ public interface RedstoneViewMixin {
 	@Inject(method = "isReceivingRedstonePower", at = @At("HEAD"), cancellable = true)
 	private void forceReceiveRedstonePower(BlockPos pos, CallbackInfoReturnable<Boolean> cir) {
 		if(this instanceof World world) {
-			WorldBapsInfo worldBaps = BlockBappingUtil.getBapsInfoNullable(world);
-			if(worldBaps != null && worldBaps.POWERED.contains(pos))
+			if(BlockBappingUtil.getBapsInfo(world).POWERED.contains(pos))
 				cir.setReturnValue(true);
 		}
 	}
@@ -25,8 +23,7 @@ public interface RedstoneViewMixin {
 	@Inject(method = "getEmittedRedstonePower(Lnet/minecraft/util/math/BlockPos;Lnet/minecraft/util/math/Direction;)I", at = @At("HEAD"), cancellable = true)
 	private void forceReceiveEmittedRedstonePower(BlockPos pos, Direction direction, CallbackInfoReturnable<Integer> cir) {
 		if(this instanceof World world) {
-			WorldBapsInfo worldBaps = BlockBappingUtil.getBapsInfoNullable(world);
-			if(worldBaps != null && worldBaps.POWERED.contains(pos.offset(direction.getOpposite())))
+			if(BlockBappingUtil.getBapsInfo(world).POWERED.contains(pos.offset(direction.getOpposite())))
 				cir.setReturnValue(1);
 		}
 	}

@@ -107,8 +107,8 @@ public class BlockBappingClientUtil {
 	}
 
 	public static Vec3d calculateDubiousOffset(World world, BlockPos pos, float tickDelta) {
-		WorldBapsInfo worldInfo = BlockBappingUtil.getBapsInfoNullable(world);
-		if(worldInfo == null) return Vec3d.ZERO;
+		WorldBapsInfo worldInfo = BlockBappingUtil.getBapsInfo(world);
+		if(worldInfo.ALL_BAPS.isEmpty()) return Vec3d.ZERO;
 		else return calculateDubiousOffset(worldInfo, pos, tickDelta);
 	}
 

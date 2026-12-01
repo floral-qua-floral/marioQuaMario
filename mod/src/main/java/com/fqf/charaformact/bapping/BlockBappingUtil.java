@@ -29,21 +29,20 @@ import net.minecraft.world.BlockView;
 import net.minecraft.world.World;
 import net.minecraft.world.chunk.PalettedContainer;
 import net.minecraft.world.chunk.WorldChunk;
+import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 import java.util.*;
 
 public class BlockBappingUtil {
-	private static final Map<World, WorldBapsInfo> PER_WORLD_BAP_STORAGE = new HashMap<>();
-	public static @Nullable WorldBapsInfo getBapsInfoNullable(World world) {
-		return PER_WORLD_BAP_STORAGE.get(world);
+	public static @NotNull WorldBapsInfo getBapsInfo(World world) {
+		return ((BapInfoHolder) world).cfa$get();
 	}
 
 	public static void conditionallyHideBlockPos(World world, BlockPos pos, CallbackInfoReturnable<BlockState> cir) {
 		if(cir.getReturnValue() == null) return;
-		WorldBapsInfo worldBaps = getBapsInfoNullable(world);
-		if(worldBaps == null) return;
+		WorldBapsInfo worldBaps = getBapsInfo(world);
 		if(worldBaps.HIDDEN.contains(pos)) {
 			Direction direction;
 			if(worldBaps.ALL_BAPS.get(pos) instanceof BumpingBlockInfo bump) {
@@ -212,13 +211,7 @@ public class BlockBappingUtil {
 			}
 		}
 
-		WorldBapsInfo worldBaps = getBapsInfoNullable(info.WORLD);
-		if(worldBaps == null) {
-			worldBaps = new WorldBapsInfo();
-			PER_WORLD_BAP_STORAGE.put(info.WORLD, worldBaps);
-		}
-
-		addOrRemoveFromSets(info, worldBaps, true);
+		addOrRemoveFromSets(info, getBapsInfo(info.WORLD), true);
 	}
 
 	private static void propagateBaps(BumpingBlockInfo info, Direction direction, int distance, int remaining, ImmutableSet.Builder<AbstractBapInfo> builder) {
@@ -321,8 +314,7 @@ public class BlockBappingUtil {
 	}
 
 	public static void commonWorldTick(World world) {
-		WorldBapsInfo worldBaps = getBapsInfoNullable(world);
-		if(worldBaps == null) return;
+		WorldBapsInfo worldBaps = getBapsInfo(world);
 
 		Set<AbstractBapInfo> replacementBaps = null;
 
