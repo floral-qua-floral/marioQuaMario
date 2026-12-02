@@ -90,7 +90,7 @@ public interface CfaClientDataImpl extends CfaAnimatingData {
 				: null;
 
 		SoundManager manager = MinecraftClient.getInstance().getSoundManager();
-		if(existingInstance == null || !manager.isPlaying(existingInstance)) {
+		if(existingInstance == null || !manager.isPlaying(existingInstance) || existingInstance.isDone()) {
 			SustainingSoundInstance newInstance = new SustainingSoundInstance(event, entity, category, pitch, volume);
 			manager.play(newInstance);
 			this.storeSound(new SoundInstanceWrapperImpl(newInstance));
