@@ -1,7 +1,6 @@
 package com.fqf.mario_qua_mario;
 
 import com.fqf.mario_qua_mario.customization.CharacterCustomizationCommand;
-import com.fqf.mario_qua_mario.entity.custom.IceEncasementEntity;
 import com.fqf.mario_qua_mario.freezing.IceFlowerUtil;
 import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
@@ -55,10 +54,11 @@ public class MarioQuaMarioCommand {
 		int successCount = 0;
 		FreezerFunction freezer = isFatal
 				? freezable -> {
-					IceEncasementEntity encasement = IceFlowerUtil.encase(freezable);
-					return encasement != null && encasement.makeFatal(encasement.getDamageSources().genericKill(), true);
+					if(!IceFlowerUtil.canTryEncase(freezable)) return false;
+					freezable.kill();
+					return IceFlowerUtil.encase(freezable) != null;
 				}
-				: freezable -> IceFlowerUtil.encase(freezable) != null;
+				: freezable -> IceFlowerUtil.canTryEncase(freezable) && IceFlowerUtil.encase(freezable) != null;
 
 		for(Entity target : targets)
 			if(freezer.tryFreeze(target))

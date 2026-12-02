@@ -2,7 +2,6 @@ package com.fqf.mario_qua_mario.freezing;
 
 import com.fqf.mario_qua_mario.MarioQuaMario;
 import com.fqf.mario_qua_mario.entity.custom.AbstractMarioProjectileEntity;
-import com.fqf.mario_qua_mario.entity.custom.FatalityReceiver;
 import com.fqf.mario_qua_mario.entity.custom.IceEncasementEntity;
 import com.fqf.mario_qua_mario.util.MQMTags;
 import net.minecraft.entity.Entity;
@@ -24,24 +23,17 @@ public class IceFlowerUtil {
 	public static final RegistryKey<DamageType> SHATTER_DAMAGE_TYPE = RegistryKey.of(RegistryKeys.DAMAGE_TYPE, MarioQuaMario.makeResID("shatter"));
 	public static final RegistryKey<DamageType> DIRECT_SHATTER_DAMAGE_TYPE = RegistryKey.of(RegistryKeys.DAMAGE_TYPE, MarioQuaMario.makeResID("shatter_direct"));
 
-	private static @Nullable IceEncasementEntity.HypotheticalIceEncasement temporaryFatalityReceiver;
-
 	public static @Nullable IceEncasementEntity encase(Entity target) {
 		// Players & Ice Encasements may under absolutely no circumstances ever be encased!!!
 		if(target instanceof PlayerEntity || target instanceof IceEncasementEntity) {
 			return null;
 		}
 
-		// Dead or removed entities cannot be encased
-		if(!target.isAlive() || (target instanceof LivingEntity livingTarget && livingTarget.isDead()) || target.isRemoved())
-			return null;
+		// Removed entities cannot be encased, but dead ones can
+		if(target.isRemoved()) return null;
 
-		IceEncasementEntity encasement = new IceEncasementEntity(target.getWorld(), target,
-				temporaryFatalityReceiver == null ? null : temporaryFatalityReceiver.fatalDamageSource);
+		IceEncasementEntity encasement = new IceEncasementEntity(target.getWorld(), target);
 		target.getWorld().spawnEntity(encasement);
-
-		if(temporaryFatalityReceiver != null && temporaryFatalityReceiver.fatalDamageSource != null)
-			encasement.makeFatal(temporaryFatalityReceiver.fatalDamageSource, false);
 
 		endIllegalEncasedInteractions(target);
 
@@ -51,7 +43,7 @@ public class IceFlowerUtil {
 		return encasement;
 	}
 
-	public static boolean canEncase(Entity target) {
+	public static boolean canTryEncase(Entity target) {
 		return
 				target.isAlive()
 				&& ((IceEncasementEntity.EncasementOwner) target).mqm$getEncasement() == null
@@ -64,38 +56,29 @@ public class IceFlowerUtil {
 	}
 
 	public static AbstractMarioProjectileEntity.ProjectileStrikeResult iceballHit(Entity target, Entity source, Entity attacker) {
-		try {
-			temporaryFatalityReceiver = new IceEncasementEntity.HypotheticalIceEncasement();
-			AbstractMarioProjectileEntity.ProjectileStrikeResult result = target instanceof LivingEntity
-					? AbstractMarioProjectileEntity.ProjectileStrikeResult.get(target, () ->
-							!target.getType().isIn(EntityTypeTags.FREEZE_IMMUNE_ENTITY_TYPES)
-							&& target.damage(new DamageSource(
-									target.getWorld().getRegistryManager().get(RegistryKeys.DAMAGE_TYPE).entryOf(IceFlowerUtil.ICEBALL_DAMAGE_TYPE),
-									source, attacker
-							), 2)
-					)
-					: new AbstractMarioProjectileEntity.ProjectileStrikeResult(true, true);
+		boolean checkCanEncaseBeforeInflictingDamage = canTryEncase(target);
 
-			if(result.targetDamaged() && canEncase(target)) {
+		AbstractMarioProjectileEntity.ProjectileStrikeResult result = target instanceof LivingEntity
+				? AbstractMarioProjectileEntity.ProjectileStrikeResult.get(target, () ->
+						!target.getType().isIn(EntityTypeTags.FREEZE_IMMUNE_ENTITY_TYPES)
+						&& target.damage(new DamageSource(
+								target.getWorld().getRegistryManager().get(RegistryKeys.DAMAGE_TYPE).entryOf(IceFlowerUtil.ICEBALL_DAMAGE_TYPE),
+								source, attacker
+						), 2)
+				)
+				: new AbstractMarioProjectileEntity.ProjectileStrikeResult(true, true);
+
+		if(result.targetDamaged() && checkCanEncaseBeforeInflictingDamage) {
+			if(!target.getWorld().isClient() && encase(target) == null)
 				// If we still, somehow, fail to encase the target, then we'll just claim it wasn't even damaged.
 				// This will never be triggered on client side, because we shouldn't be trying to spawn encasements on
 				// that side.
-				if(!target.getWorld().isClient() && encase(target) == null)
-					return new AbstractMarioProjectileEntity.ProjectileStrikeResult(true, false);
-			}
-
-			if(result.targetStruck() && !target.getWorld().isClient()) target.setFrozenTicks(target.getFrozenTicks() + 40);
-
-			return result;
+				return new AbstractMarioProjectileEntity.ProjectileStrikeResult(true, false);
 		}
-		finally {
-			temporaryFatalityReceiver = null;
-		}
-	}
 
-	public static @Nullable FatalityReceiver getFatalityReceiver(Entity target) {
-		IceEncasementEntity encasement = ((IceEncasementEntity.EncasementOwner) target).mqm$getEncasement();
-		return encasement == null ? temporaryFatalityReceiver : encasement;
+		if(result.targetStruck() && !target.getWorld().isClient()) target.setFrozenTicks(target.getFrozenTicks() + 40);
+
+		return result;
 	}
 
 	public static DamageSource makeShatterSource(World world, Entity source, Entity attacker) {

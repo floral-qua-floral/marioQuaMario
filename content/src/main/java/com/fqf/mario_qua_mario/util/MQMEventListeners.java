@@ -3,10 +3,8 @@ package com.fqf.mario_qua_mario.util;
 import com.fqf.mario_qua_mario.MarioQuaMario;
 import com.fqf.mario_qua_mario.characters.AbstractMarioSeriesCharacter;
 import com.fqf.mario_qua_mario.collision_attacks.Stomp;
-import com.fqf.mario_qua_mario.entity.custom.FatalityReceiver;
 import com.fqf.mario_qua_mario.entity.custom.IceEncasementEntity;
 import com.fqf.mario_qua_mario.freezing.IceEncasingEvents;
-import com.fqf.mario_qua_mario.freezing.IceFlowerUtil;
 import com.fqf.mario_qua_mario.mixin.freezing.ZombieVillagerAccessorMixin;
 import net.fabricmc.fabric.api.entity.event.v1.ServerLivingEntityEvents;
 import net.minecraft.entity.Entity;
@@ -35,14 +33,14 @@ public class MQMEventListeners {
 		}));
 
 		// Fatal freezing
-		ServerLivingEntityEvents.ALLOW_DEATH.register((entity, damageSource, damageAmount) -> {
-			FatalityReceiver receiver = IceFlowerUtil.getFatalityReceiver(entity);
-			if(receiver != null && receiver.makeFatal(damageSource, false)) {
-				entity.setHealth(0.01F);
-				return true;
-			}
-			return true;
-		});
+//		ServerLivingEntityEvents.ALLOW_DEATH.register((entity, damageSource, damageAmount) -> {
+//			FatalityReceiver receiver = IceFlowerUtil.getFatalityReceiver(entity);
+//			if(receiver != null && receiver.makeFatal(damageSource, false)) {
+//				entity.setHealth(0.01F);
+//				return false;
+//			}
+//			return true;
+//		});
 
 		// Stomp Guard
 		ServerLivingEntityEvents.ALLOW_DAMAGE.register((entity, source, amount) ->

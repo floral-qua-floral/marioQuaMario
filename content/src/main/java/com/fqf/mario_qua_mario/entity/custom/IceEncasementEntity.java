@@ -17,18 +17,20 @@ import net.minecraft.entity.data.TrackedData;
 import net.minecraft.entity.data.TrackedDataHandlerRegistry;
 import net.minecraft.entity.mob.MobEntity;
 import net.minecraft.entity.player.PlayerEntity;
+import net.minecraft.item.ItemStack;
+import net.minecraft.item.Items;
 import net.minecraft.nbt.NbtCompound;
 import net.minecraft.network.listener.ClientPlayPacketListener;
 import net.minecraft.network.packet.Packet;
 import net.minecraft.network.packet.s2c.play.EntitySpawnS2CPacket;
 import net.minecraft.particle.BlockStateParticleEffect;
 import net.minecraft.particle.ParticleTypes;
-import net.minecraft.registry.tag.DamageTypeTags;
 import net.minecraft.registry.tag.FluidTags;
 import net.minecraft.server.network.EntityTrackerEntry;
 import net.minecraft.server.network.ServerPlayerEntity;
 import net.minecraft.server.world.ServerWorld;
 import net.minecraft.sound.SoundCategory;
+import net.minecraft.util.Nullables;
 import net.minecraft.util.math.MathHelper;
 import net.minecraft.util.math.Vec3d;
 import net.minecraft.world.World;
@@ -39,7 +41,7 @@ import java.util.Iterator;
 import java.util.Objects;
 import java.util.Set;
 
-public class IceEncasementEntity extends AbstractSolidMovingEntity implements Ownable, FatalityReceiver {
+public class IceEncasementEntity extends AbstractSolidMovingEntity implements Ownable {
 	private static final TrackedData<Byte> PHYSICS =
 			DataTracker.registerData(IceEncasementEntity.class, TrackedDataHandlerRegistry.BYTE);
 	private static final TrackedData<Boolean> IS_SHAKING =
@@ -56,8 +58,8 @@ public class IceEncasementEntity extends AbstractSolidMovingEntity implements Ow
 	private EncasementPhysicsType physics;
 	private byte airTicks;
 	private float timeUntilEscape;
-	private boolean isFatal;
 	private boolean removedForThawing;
+	private float bobIntensity;
 
 	public IceEncasementEntity(EntityType<? extends IceEncasementEntity> type, World world) {
 		super(type, world);
@@ -72,7 +74,7 @@ public class IceEncasementEntity extends AbstractSolidMovingEntity implements Ow
 		this.timeUntilEscape = Float.POSITIVE_INFINITY;
 	}
 
-	public IceEncasementEntity(World world, Entity owner, @Nullable DamageSource fatalDamageSource) {
+	public IceEncasementEntity(World world, Entity owner) {
 		this(MQMEntities.ICE_ENCASEMENT, world);
 		this.setOwner(owner);
 
@@ -80,9 +82,6 @@ public class IceEncasementEntity extends AbstractSolidMovingEntity implements Ow
 		this.setPosition(owner.getPos().add(0, downwardInflation, 0));
 		if(downwardInflation != 0)
 			this.move(MovementType.SELF, new Vec3d(0, -downwardInflation, 0));
-
-		if(fatalDamageSource != null)
-			this.makeFatal(fatalDamageSource, false);
 
 		if(owner instanceof LivingEntity livingOwner && !this.isFatal()) {
 			this.timeUntilEscape =  Math.max(3, 225 - livingOwner.getHealth() * 10) + livingOwner.getFrozenTicks();
@@ -142,6 +141,10 @@ public class IceEncasementEntity extends AbstractSolidMovingEntity implements Ow
 			if(owner.isRemoved()) {
 				this.remove(owner.getRemovalReason());
 				return;
+			}
+			if(owner instanceof LivingEntity livingOwner && livingOwner.isDead()) {
+				if(owner instanceof MobEntity mobOwner) mobOwner.setPersistent();
+				this.timeUntilEscape = Float.POSITIVE_INFINITY;
 			}
 			owner.refreshPositionAndAngles(this.getPos(), owner.getYaw(), owner.getPitch());
 		}
@@ -238,32 +241,7 @@ public class IceEncasementEntity extends AbstractSolidMovingEntity implements Ow
 	}
 
 	public boolean isFatal() {
-		return this.getOwner() != null && this.isFatal;
-	}
-
-	@Override
-	public boolean makeFatal(DamageSource source, boolean force) {
-		if(this.isFatal() || !canTriggerFatalFreeze(source, force)) return false;
-
-		Entity owner = this.getOwner();
-		if(owner instanceof LivingEntity livingOwner) {
-			livingOwner.onDeath(source);
-			livingOwner.playSound(((DeathSoundAccessor) livingOwner).invokeGetDeathSound());
-			if(owner instanceof MobEntity mobOwner) {
-				mobOwner.setPersistent();
-			}
-		}
-		this.setFatalStatus();
-		return true;
-	}
-
-	public void setFatalStatus() {
-		this.isFatal = true;
-		this.timeUntilEscape = Float.POSITIVE_INFINITY;
-	}
-
-	public static boolean canTriggerFatalFreeze(DamageSource source, boolean force) {
-		return force || !source.isIn(DamageTypeTags.BYPASSES_INVULNERABILITY);
+		return this.getOwner() instanceof LivingEntity livingOwner && livingOwner.isDead();
 	}
 
 	public boolean thaw(boolean isShatter) {
@@ -379,7 +357,7 @@ public class IceEncasementEntity extends AbstractSolidMovingEntity implements Ow
 
 	@Override
 	public boolean damage(DamageSource source, float amount) {
-		return !this.isInvulnerableTo(source) && this.shatter(source, amount);
+		return !this.isInvulnerableTo(source) && (this.getWorld().isClient() || this.shatter(source, amount));
 	}
 
 	@Override
@@ -448,6 +426,21 @@ public class IceEncasementEntity extends AbstractSolidMovingEntity implements Ow
 	}
 
 	@Override
+	public @Nullable ItemStack getPickBlockStack() {
+		return Nullables.mapOrElse(this.getOwner(), Entity::getPickBlockStack, Items.ICE.getDefaultStack());
+	}
+
+	public float getFloatBobbingOffset(float tickDelta) {
+		return this.bobIntensity > 0
+				? Math.max(0, MathHelper.lerp(
+						this.bobIntensity,
+						0,
+						(MathHelper.sin((this.age + tickDelta) / 20) + 1) * 0.125F
+				))
+				: 0;
+	}
+
+	@Override
 	public void onTrackedDataSet(TrackedData<?> data) {
 		super.onTrackedDataSet(data);
 		if(PHYSICS.equals(data)) {
@@ -462,35 +455,19 @@ public class IceEncasementEntity extends AbstractSolidMovingEntity implements Ow
 	}
 
 	public static final String PHYSICS_NBT_KEY = "physics";
-	public static final String FATALITY_NBT_KEY = "is_fatal";
 	public static final String AIR_TICKS_NBT_KEY = "air_suspension_ticks";
 	public static final String TIME_UNTIL_ESCAPE_NBT_KEY = "time_until_thaw";
 
 	@Override protected void writeCustomDataToNbt(NbtCompound nbt) {
 		nbt.putInt(PHYSICS_NBT_KEY, this.physics.ordinal());
-		nbt.putBoolean(FATALITY_NBT_KEY, this.isFatal);
 		nbt.putInt(AIR_TICKS_NBT_KEY, this.airTicks);
 		nbt.putFloat(TIME_UNTIL_ESCAPE_NBT_KEY, this.timeUntilEscape);
 	}
 
 	@Override protected void readCustomDataFromNbt(NbtCompound nbt) {
 		this.setPhysics(EncasementPhysicsType.values()[MathHelper.clamp(nbt.getInt(PHYSICS_NBT_KEY), 0, EncasementPhysicsType.values().length - 1)]);
-		if(nbt.getBoolean(FATALITY_NBT_KEY)) this.setFatalStatus();
 		this.airTicks = nbt.getByte(AIR_TICKS_NBT_KEY);
 		this.timeUntilEscape = nbt.getFloat(TIME_UNTIL_ESCAPE_NBT_KEY);
-	}
-
-	public static class HypotheticalIceEncasement implements FatalityReceiver {
-		public @Nullable DamageSource fatalDamageSource;
-
-		@Override
-		public boolean makeFatal(DamageSource source, boolean force) {
-			if(this.fatalDamageSource == null && canTriggerFatalFreeze(source, force)) {
-				this.fatalDamageSource = source;
-				return true;
-			}
-			return false;
-		}
 	}
 
 	public interface EncasementOwner {
@@ -558,6 +535,7 @@ public class IceEncasementEntity extends AbstractSolidMovingEntity implements Ow
 				);
 
 				float horizontalDrag, verticalDrag;
+				boolean bobbing = false;
 
 				if(immersionPercent > 0.7) {
 					// Float upward
@@ -571,7 +549,13 @@ public class IceEncasementEntity extends AbstractSolidMovingEntity implements Ow
 					// Equilibrium
 					encasement.timeUntilEscape -= SLOW_ESCAPE_PROGRESS;
 					horizontalDrag = 0.865F;
-					verticalDrag = 0.8F;
+
+					boolean hasStopped = Math.abs(encasement.getVelocity().y) < MathHelper.EPSILON;
+					verticalDrag = hasStopped ? 0 : 0.8F;
+
+					bobbing = hasStopped && encasement.getWorld().isSpaceEmpty(encasement, encasement.getBoundingBox()
+							.contract(0.1, 0, 0.1)
+							.stretch(0, 0.1, 0));
 				}
 				else if(immersionPercent > 0) {
 					// Sink
@@ -600,6 +584,10 @@ public class IceEncasementEntity extends AbstractSolidMovingEntity implements Ow
 				}
 
 				encasement.setVelocity(encasement.getVelocity().multiply(horizontalDrag, verticalDrag, horizontalDrag));
+				if(bobbing)
+					encasement.bobIntensity = (encasement.bobIntensity - 1) * 0.9F + 1;
+				else
+					encasement.bobIntensity *= 0.4F;
 
 				return GRAVITY_PHYSICS;
 			}

@@ -42,6 +42,8 @@ public class IceEncasementEntityRenderer extends EntityRenderer<IceEncasementEnt
 			);
 		}
 
+		matrices.translate(0, entity.getFloatBobbingOffset(tickDelta), 0);
+
 		MinecraftClient client = MinecraftClient.getInstance();
 		Entity encased = entity.getOwner();
 		if(encased != null) {

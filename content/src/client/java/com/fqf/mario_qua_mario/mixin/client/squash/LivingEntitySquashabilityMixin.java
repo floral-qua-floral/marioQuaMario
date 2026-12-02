@@ -21,20 +21,19 @@ public abstract class LivingEntitySquashabilityMixin extends Entity implements S
 	}
 
 	@Unique private boolean squashed;
-	@Unique private long squashStartTime, squashEndTime;
+	@Unique private int squashStartAge;
 	@Unique private static final int SQUASH_DURATION = 15;
 
 	@Inject(method = "tick", at = @At("HEAD"))
 	private void resetSquashed(CallbackInfo ci) {
-		if(this.squashed && !this.isDead() && this.getWorld().getTime() >= squashEndTime)
+		if(this.squashed && !this.isDead() && this.age >= this.squashStartAge + SQUASH_DURATION)
 			this.squashed = false;
 	}
 
 	@Override
 	public void cfa$squash() {
 		this.squashed = true;
-		this.squashStartTime = this.getWorld().getTime();
-		this.squashEndTime = this.squashStartTime + SQUASH_DURATION;
+		this.squashStartAge = this.age;
 	}
 
 	@Override
@@ -44,7 +43,7 @@ public abstract class LivingEntitySquashabilityMixin extends Entity implements S
 
 	@Override
 	public float cfa$getSquashProgress(float tickDelta) {
-		if(this.squashed) return (((float) (this.getWorld().getTime() - this.squashStartTime)) + tickDelta) / SQUASH_DURATION;
+		if(this.squashed) return (((float) (this.age - this.squashStartAge)) + tickDelta) / SQUASH_DURATION;
 		return 0;
 	}
 }

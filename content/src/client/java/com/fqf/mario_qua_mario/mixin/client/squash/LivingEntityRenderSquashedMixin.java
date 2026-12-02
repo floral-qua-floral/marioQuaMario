@@ -25,7 +25,7 @@ public abstract class LivingEntityRenderSquashedMixin<T extends LivingEntity, M 
 		float trueSquashProgress = ((Squashable) entity).cfa$getSquashProgress(tickDelta);
 		float squashProgress;
 		if(trueSquashProgress != 0) {
-			if(entity.isDead()) {
+			if(entity.isDead() && entity.deathTime > 0) {
 				squashProgress = Math.min(trueSquashProgress * 4, 1);
 				float horizontalScale = Easing.LINEAR.ease(squashProgress, 1, 1.4F);
 				float verticalScale = Easing.LINEAR.ease(squashProgress, 1, 0.225F);
@@ -42,7 +42,7 @@ public abstract class LivingEntityRenderSquashedMixin<T extends LivingEntity, M 
 	}
 
 	@WrapOperation(method = "setupTransforms", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/render/entity/LivingEntityRenderer;getLyingAngle(Lnet/minecraft/entity/LivingEntity;)F"))
-	private float squashDuringDeathAnimation(LivingEntityRenderer<T, M> instance, T entity, Operation<Float> original, @Local(argsOnly = true) MatrixStack matrices) {
+	private float doNotFallOverWhileSquashed(LivingEntityRenderer<T, M> instance, T entity, Operation<Float> original, @Local(argsOnly = true) MatrixStack matrices) {
 		if(((Squashable) entity).cfa$isSquashed()) return 0;
 		return original.call(instance, entity);
 	}

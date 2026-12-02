@@ -18,7 +18,7 @@ public class Ice extends AbstractProjectileThrowingForm<MarioIceballProjectileEn
 	@Override
 	protected boolean canDirectHitEntity(@NotNull EntityHitResult result) {
 		return !result.getEntity().getType().isIn(MQMTags.ICE_MARIO_PUNCH_TARGETS)
-				&& IceFlowerUtil.canEncase(result.getEntity());
+				&& IceFlowerUtil.canTryEncase(result.getEntity());
 	}
 
 	@Override

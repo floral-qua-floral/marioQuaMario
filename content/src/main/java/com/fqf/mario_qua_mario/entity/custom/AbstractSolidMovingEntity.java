@@ -22,17 +22,6 @@ public abstract class AbstractSolidMovingEntity extends Entity {
 	static {
 		solidFromAllSides.set(true);
 	}
-	private static double legalityCheckerFootY;
-//	public static void runWithSuppressedMovingSolidCollisions(double footY, Runnable runnable) {
-//		try {
-//			solidFromAllSides = false;
-//			legalityCheckerFootY = footY;
-//			runnable.run();
-//		}
-//		finally {
-//			solidFromAllSides = true;
-//		}
-//	}
 
 	@Override
 	public boolean isCollidable() {
@@ -95,6 +84,7 @@ public abstract class AbstractSolidMovingEntity extends Entity {
 		{
 			double xDistance = Math.abs(movement.x);
 			double yDistance = Math.abs(movement.y);
+			if(yDistance < 0.06) yDistance = 0;
 			double zDistance = Math.abs(movement.z);
 			if (xDistance > yDistance) {
 				if (xDistance > zDistance) mostSignificantAxis = Direction.Axis.X;
