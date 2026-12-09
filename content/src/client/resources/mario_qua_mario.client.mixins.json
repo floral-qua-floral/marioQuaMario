@@ -4,6 +4,7 @@
   "compatibilityLevel": "JAVA_21",
   "client": [
     "PlayerCeilingClippingMixin",
+    "ProjectileIndicatorMixin",
     "TintFirstPersonHandMixin",
     "coin.ChangeDroppedCoinModelMixin",
     "coin.CoinPickupSoundMixin",

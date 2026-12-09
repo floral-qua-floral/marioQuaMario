@@ -25,11 +25,6 @@ public class Fire extends AbstractProjectileThrowingForm<MarioFireballProjectile
 	}
 
 	@Override
-	protected int getTotalCooldown() {
-		return 12;
-	}
-
-	@Override
 	protected @NotNull MarioFireballProjectileEntity instantiateProjectile(ServerWorld world, ServerPlayerEntity player) {
 		return new MarioFireballProjectileEntity(world, player);
 	}

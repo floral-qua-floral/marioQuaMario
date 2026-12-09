@@ -27,11 +27,6 @@ public class Ice extends AbstractProjectileThrowingForm<MarioIceballProjectileEn
 	}
 
 	@Override
-	protected int getTotalCooldown() {
-		return 12;
-	}
-
-	@Override
 	protected @NotNull MarioIceballProjectileEntity instantiateProjectile(ServerWorld world, ServerPlayerEntity player) {
 		return new MarioIceballProjectileEntity(world, player);
 	}

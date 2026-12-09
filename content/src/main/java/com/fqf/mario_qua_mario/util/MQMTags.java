@@ -4,6 +4,7 @@ import net.minecraft.block.Block;
 import net.minecraft.entity.EntityType;
 import net.minecraft.entity.damage.DamageType;
 import net.minecraft.fluid.Fluid;
+import net.minecraft.item.Item;
 import net.minecraft.registry.Registry;
 import net.minecraft.registry.RegistryKey;
 import net.minecraft.registry.tag.TagKey;
@@ -36,6 +37,8 @@ public interface MQMTags {
 	TagKey<Block> EXTINGUISHED_BY_ICEBALL = getTag(BLOCK, "extinguished_by_mario_iceball");
 
 	TagKey<Fluid> PROHIBITS_LAVA_BOOST_EJECTION = getTag(FLUID, "prohibits_lava_boost_ejection");
+
+	TagKey<Item> ALLOWS_THROWING_PROJECTILES = getTag(ITEM, "allows_throwing_projectiles");
 
 	private static <T> TagKey<T> getTag(RegistryKey<Registry<T>> key, String name) {
 		return TagKey.of(key, Identifier.of("mario_qua_mario", name));

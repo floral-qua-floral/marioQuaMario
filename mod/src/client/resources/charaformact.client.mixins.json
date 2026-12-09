@@ -19,7 +19,6 @@
     "HeldItemRendererMixin",
     "InGameHudMixin",
     "LivingEntityRendererMixin",
-    "MinecraftClientMixin",
     "ModelPartChildrenAccessor",
     "OtherClientPlayerEntityCfaDataMixin",
     "PlayerEntityModelMixin",
@@ -32,7 +31,9 @@
     "features.FeatureRendererRecategorizabilityMixin",
     "features.HeldItemRepositionMixin",
     "features.ShoulderParrotTransformationMixin",
-    "features.StuckObjectNestedModelPartFixMixin"
+    "features.StuckObjectNestedModelPartFixMixin",
+    "interception.ClientInteractionManagerAccessor",
+    "interception.MinecraftClientMixin"
   ],
   "injectors": {
     "defaultRequire": 1

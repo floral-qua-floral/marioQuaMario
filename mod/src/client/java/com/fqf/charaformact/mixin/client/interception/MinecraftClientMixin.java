@@ -1,4 +1,4 @@
-package com.fqf.charaformact.mixin.client;
+package com.fqf.charaformact.mixin.client.interception;
 
 import com.fqf.charaformact.cfadata.CfaMainClientData;
 import com.fqf.charaformact.packets.CfaClientPacketHelper;
@@ -7,6 +7,7 @@ import com.fqf.charaformact_api.definitions.states.AttackInterceptingStateDefini
 import com.fqf.charaformact_api.definitions.states.AttackInterceptingStateDefinition.AttackInterceptionDefinition.MiningHandling;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.network.ClientPlayerEntity;
+import net.minecraft.client.network.ClientPlayerInteractionManager;
 import net.minecraft.client.option.GameOptions;
 import net.minecraft.entity.Entity;
 import net.minecraft.item.ItemStack;
@@ -33,6 +34,8 @@ public abstract class MinecraftClientMixin {
 
 	@Shadow protected abstract void handleBlockBreaking(boolean breaking);
 	@Shadow protected abstract boolean doAttack();
+
+	@Shadow @Nullable public ClientPlayerInteractionManager interactionManager;
 
 	@Inject(method = "doAttack", at = @At(value = "INVOKE", target = "Lnet/minecraft/util/hit/HitResult;getType()Lnet/minecraft/util/hit/HitResult$Type;"), cancellable = true)
 	private void doAttackInterception(CallbackInfoReturnable<Boolean> cir) {
@@ -75,7 +78,7 @@ public abstract class MinecraftClientMixin {
 			ParsedAttackInterception interception
 	) {
 		if(interception.shouldInterceptAttack(data, weapon, attackCooldownProgress, entityHitResult, null)) {
-			this.executeAndNetworkInterception(data, attackCooldownProgress, weapon, entityHitResult, null, interception);
+			this.executeAndNetworkInterception(data, entityHitResult, null, interception);
 			this.miningTicks = 1; // Prevents double-interception when punching air & then moving crosshair to block
 			this.executeHeldInterception = false; // Prevents double-interception from HOLD mining interceptions that didn't end properly
 			return true;
@@ -120,7 +123,7 @@ public abstract class MinecraftClientMixin {
 					this.executeHeldInterception = false;
 					this.miningTicks = 0;
 				case MINE:
-					this.executeAndNetworkInterception(data, attackCooldownProgress, weapon, null, blockHitResult, interception);
+					this.executeAndNetworkInterception(data, null, blockHitResult, interception);
 					break;
 				case HOLD:
 					this.heldInterception = interception;
@@ -136,16 +139,19 @@ public abstract class MinecraftClientMixin {
 	@Unique
 	private void executeAndNetworkInterception(
 			CfaMainClientData data,
-			float attackCooldownProgress, ItemStack weapon,
 			@Nullable EntityHitResult entityHitResult, @Nullable BlockHitResult blockHitResult,
 			ParsedAttackInterception interception
 	) {
-		assert this.player != null;
-		long seed = this.player.getRandom().nextLong();
+		long seed = data.getPlayer().getRandom().nextLong();
 		Entity entityTarget = entityHitResult == null ? null : entityHitResult.getEntity();
 		BlockPos blockTarget = blockHitResult == null ? null : blockHitResult.getBlockPos();
 		interception.execute(data, entityTarget, blockTarget, seed);
-		CfaClientPacketHelper.attackInterceptionC2S(data, interception, entityTarget, blockTarget, seed);
+
+		if(this.interactionManager != null)
+			((ClientInteractionManagerAccessor) this.interactionManager).setBlockBreakingCooldown(5);
+
+		if(interception.isNetworked())
+			CfaClientPacketHelper.attackInterceptionC2S(data, interception, entityTarget, blockTarget, seed);
 	}
 
 	@Unique private @Nullable ParsedAttackInterception heldInterception;
@@ -168,7 +174,6 @@ public abstract class MinecraftClientMixin {
 
 					this.executeAndNetworkInterception(
 							this.player.cfa$getCfaData(),
-							ParsedAttackInterception.getAttackCooldownProgress(this.player), this.player.getWeaponStack(),
 							null, blockHitResult,
 							this.heldInterception
 					);
@@ -186,7 +191,6 @@ public abstract class MinecraftClientMixin {
 		assert this.player != null && this.crosshairTarget != null;
 		if (breaking && this.heldInterception != null) {
 //			if (this.attemptMiningInterceptions(this.player.cfa$getCfaData(), false)) {
-			float attackCooldownProgress = ParsedAttackInterception.getAttackCooldownProgress(this.player);
 			ItemStack weapon = this.player.getWeaponStack();
 			BlockHitResult blockHitResult = (BlockHitResult) this.crosshairTarget;
 			if (this.shouldSuppressMining(this.player.cfa$getCfaData(), weapon, blockHitResult, this.heldInterception)) {

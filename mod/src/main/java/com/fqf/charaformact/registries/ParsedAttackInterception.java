@@ -82,4 +82,9 @@ public class ParsedAttackInterception {
 		if(data.isClient() && this.HAND_TO_SWING != null) data.getPlayer().swingHand(this.HAND_TO_SWING, false);
 		if(this.TRIGGERS_ATTACK_COOLDOWN) data.getPlayer().resetLastAttackedTicks();
 	}
+
+	public boolean isNetworked() {
+		return !(this.DEFINITION instanceof AttackInterceptingStateDefinition.PreventAttack preventAttack)
+				|| preventAttack.isNetworked();
+	}
 }

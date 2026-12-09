@@ -129,8 +129,11 @@ public interface AttackInterceptingStateDefinition extends CfaStateDefinition {
 		@Override public boolean triggersAttackCooldown() {
 			return false;
 		}
+		public boolean isNetworked() {
+			return false;
+		}
 
-		@Override public @NotNull MiningHandling shouldSuppressMining(
+		@Override public final @NotNull MiningHandling shouldSuppressMining(
 				CfaReadableMotionData data, ItemStack weapon,
 				@NotNull BlockHitResult blockHitResult, int miningTicks
 		) {

@@ -9,27 +9,39 @@ import com.fqf.charaformact_api.definitions.states.actions.util.animation.Animat
 import com.fqf.charaformact_api.definitions.states.attachments.StateAttachmentKey;
 import com.fqf.mario_qua_mario.Voicelines;
 import com.fqf.mario_qua_mario.entity.custom.AbstractMarioProjectileEntity;
+import com.fqf.mario_qua_mario.util.MQMTags;
 import com.fqf.mario_qua_mario.util.MarioSFX;
+import com.fqf.mario_qua_mario.util.Powers;
 import com.google.common.collect.ImmutableList;
+import com.google.common.collect.ImmutableSet;
 import net.minecraft.entity.Entity;
+import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.item.ItemStack;
 import net.minecraft.server.network.ServerPlayerEntity;
 import net.minecraft.server.world.ServerWorld;
+import net.minecraft.sound.SoundCategory;
 import net.minecraft.sound.SoundEvent;
+import net.minecraft.util.Arm;
 import net.minecraft.util.Hand;
 import net.minecraft.util.Identifier;
+import net.minecraft.util.Pair;
 import net.minecraft.util.hit.BlockHitResult;
 import net.minecraft.util.hit.EntityHitResult;
 import net.minecraft.util.math.BlockPos;
+import net.minecraft.util.math.Vec3d;
+import org.apache.commons.lang3.mutable.MutableInt;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
+import java.util.function.BiPredicate;
+
 public abstract class AbstractProjectileThrowingForm<Projectile extends AbstractMarioProjectileEntity> implements FormDefinition {
-	private static final StateAttachmentKey<ProjectileCooldowns> COOLDOWNS = StateAttachmentKey.form(ProjectileCooldowns::new);
-	private static class ProjectileCooldowns {
-		private long noMainHandUntil;
-		private long noOffhandUntil;
-	}
+	public static final StateAttachmentKey<BiPredicate<PlayerEntity, Arm>> INDICATOR_PREDICATE =
+			StateAttachmentKey.form(() -> ((player, arm) -> false));
+
+	private static final StateAttachmentKey<Boolean> OFFHAND_PROJECTILE_AVAILABLE = StateAttachmentKey.form(CfaData::isServer);
+	private static final StateAttachmentKey<Pair<Hand, MutableInt>> ALTERNATING_HAND_COOLDOWN =
+			StateAttachmentKey.form(() -> new Pair<>(Hand.MAIN_HAND, new MutableInt()));
 
 	@Override public @Nullable Identifier defineReversionTarget() {
 		return Super.ID;
@@ -49,14 +61,69 @@ public abstract class AbstractProjectileThrowingForm<Projectile extends Abstract
 		return helper.auto();
 	}
 
+	@Override
+	public void accumulatePowers(ImmutableSet.Builder<String> builder) {
+		builder.add(Powers.PROJECTILE_AVAILABILITY_INDICATOR);
+	}
+
+	@Override
+	public void commonTick(CfaData data) {
+		MutableInt cooldown = data.get(ALTERNATING_HAND_COOLDOWN).getRight();
+		if(cooldown.intValue() > 0) cooldown.decrement();
+	}
+
+	@Override
+	public void clientTick(CfaClientData data, boolean isSelf) {
+		// On client, the window is closed by default. It opens upon doing an attack or projectile, then closes again
+		// as soon as the attack cooldown has finished, or upon throwing an offhand projectile.
+		if(data.get(OFFHAND_PROJECTILE_AVAILABLE) && data.getPlayer().getAttackCooldownProgress(0.5F) >= 1)
+			data.put(OFFHAND_PROJECTILE_AVAILABLE, Boolean.FALSE);
+	}
+
+	@Override
+	public void serverTick(CfaAuthoritativeData data) {
+		// On server, the window is open by default. It closes upon throwing an offhand projectile, then opens back
+		// up as soon as the attack cooldown has finished. We do this because we don't have an easy way to detect
+		// regular-degular attacks from the server side, because we're too stupid.
+		if(!data.get(OFFHAND_PROJECTILE_AVAILABLE) && data.getPlayer().getAttackCooldownProgress(0.5F) >= 1)
+			data.put(OFFHAND_PROJECTILE_AVAILABLE, Boolean.TRUE);
+	}
+
+	@Override
+	public void onEnter(CfaData data, ImmutableSet.Builder<StateAttachmentKey<?>> attachmentsToKeep) {
+		data.put(INDICATOR_PREDICATE, this.getIndicatorPredicate());
+	}
+
 	protected abstract boolean canDirectHitEntity(@NotNull EntityHitResult result);
 	protected abstract SoundEvent getThrowSound();
-	protected int getTicksBetweenDifferentHandThrows() {
-		return 3;
+	protected int getTicksBetweenAlternatingHandThrows() {
+		return 4;
 	}
-	protected abstract int getTotalCooldown();
+	protected BiPredicate<PlayerEntity, Arm> getIndicatorPredicate() {
+		return (player, arm) -> {
+			ItemStack handStack;
+			boolean isReady;
+			if(player.getMainArm() == arm) { // Get main hand
+				handStack = player.getMainHandStack();
+				isReady = player.getAttackCooldownProgress(0.5F) >= 1;
+			}
+			else { // Get offhand
+				handStack = player.getOffHandStack();
+
+				float attackProgress = player.getAttackCooldownProgress(0.5F);
+				if(attackProgress >= 1) isReady = true;
+				else isReady = player.cfa$getCfaData().get(OFFHAND_PROJECTILE_AVAILABLE);
+			}
+			if(!allowsProjectile(handStack)) return false;
+			return isReady || player.age % 4 <= 1;
+		};
+	}
 
 	protected abstract @NotNull Projectile instantiateProjectile(ServerWorld world, ServerPlayerEntity player);
+
+	private static boolean allowsProjectile(ItemStack handStack) {
+		return handStack.isEmpty() || handStack.isIn(MQMTags.ALLOWS_THROWING_PROJECTILES);
+	}
 
 	private abstract class ProjectileThrowingInterception implements AttackInterceptionDefinition {
 		private final Hand HAND;
@@ -87,33 +154,38 @@ public abstract class AbstractProjectileThrowingForm<Projectile extends Abstract
 		}
 
 		private void triggerCooldowns(CfaData data) {
-			long time = data.getPlayer().getWorld().getTime();
-			ProjectileCooldowns cooldowns = data.get(COOLDOWNS);
-			int totalCooldown = AbstractProjectileThrowingForm.this.getTotalCooldown();
-			if(this.HAND == Hand.MAIN_HAND) {
-				cooldowns.noMainHandUntil = time + totalCooldown;
-				cooldowns.noOffhandUntil = time + AbstractProjectileThrowingForm.this.getTicksBetweenDifferentHandThrows();
-			}
-			else {
-				cooldowns.noMainHandUntil = time + totalCooldown;
-				cooldowns.noOffhandUntil = time + totalCooldown;
-			}
+			Pair<Hand, MutableInt> cooldown = data.get(ALTERNATING_HAND_COOLDOWN);
+			cooldown.setLeft(this.HAND == Hand.MAIN_HAND ? Hand.OFF_HAND : Hand.MAIN_HAND);
+			cooldown.getRight().setValue(AbstractProjectileThrowingForm.this.getTicksBetweenAlternatingHandThrows());
+
+			this.onCooldownsTriggered(data);
 		}
 
 		protected abstract boolean canThrowProjectile(
 				CfaData data, ItemStack weapon, float attackCooldownProgress
 		);
 
+		protected abstract void onCooldownsTriggered(CfaData data);
+
 		@Override public void executeClients(
 				CfaClientData data, ItemStack weapon, float attackCooldownProgress,
 				@Nullable BlockPos blockTarget, @Nullable Entity entityTarget,
 				long seed
 		) {
-			data.playSound(AbstractProjectileThrowingForm.this.getThrowSound(), seed);
+			// Pan the throwing sound left or right based on which hand it's from
+			boolean isRight = (data.getPlayer().getMainArm() == Arm.RIGHT) == (this.HAND == Hand.MAIN_HAND);
+			Vec3d throwSoundPos = data.getPlayer().getPos().add(Vec3d.fromPolar(0, data.getPlayer().getYaw() +
+					(isRight ? 70 : -70)
+			));
+			data.playSound(
+					AbstractProjectileThrowingForm.this.getThrowSound(),
+					SoundCategory.PLAYERS,
+					throwSoundPos.x, throwSoundPos.y, throwSoundPos.z,
+					1, 0.4F, seed
+			);
+
 			data.voice(Voicelines.FIREBALL, seed);
-			if(data.getPlayer().isMainPlayer()) {
-				this.triggerCooldowns(data);
-			}
+			if(data.getPlayer().isMainPlayer()) this.triggerCooldowns(data);
 		}
 
 		@Override public void executeServer(
@@ -144,33 +216,61 @@ public abstract class AbstractProjectileThrowingForm<Projectile extends Abstract
 				new ProjectileThrowingInterception(Hand.MAIN_HAND) {
 					@Override
 					protected boolean canThrowProjectile(CfaData data, ItemStack weapon, float attackCooldownProgress) {
-						return weapon.isEmpty()
-								&& data.getPlayer().getWorld().getTime() > data.get(COOLDOWNS).noMainHandUntil
-								&& attackCooldownProgress >= 1;
+						if(!allowsProjectile(weapon)) // Disallow if main hand is occupied
+							return false;
+
+						// Only allow with full attack cooldown
+						if(attackCooldownProgress < 1) return false;
+
+						Pair<Hand, MutableInt> cooldown = data.get(ALTERNATING_HAND_COOLDOWN);
+						return cooldown.getLeft() != Hand.MAIN_HAND || cooldown.getRight().intValue() <= 0;
+					}
+
+					@Override
+					protected void onCooldownsTriggered(CfaData data) {
+						// On the server, this should already be true anyways, but it won't hurt to ensure it.
+						data.put(OFFHAND_PROJECTILE_AVAILABLE, Boolean.TRUE);
 					}
 				},
 
 				new ProjectileThrowingInterception(Hand.OFF_HAND) {
 					@Override
 					protected boolean canThrowProjectile(CfaData data, ItemStack weapon, float attackCooldownProgress) {
-						long time = data.getPlayer().getWorld().getTime();
-						ProjectileCooldowns cooldowns = data.get(COOLDOWNS);
-						return time > cooldowns.noOffhandUntil
-								// Only after throwing a first fireball, or any time if holding an item
-								&& (time < cooldowns.noMainHandUntil || !weapon.isEmpty())
-								&& data.getPlayer().getOffHandStack().isEmpty()
-								&& attackCooldownProgress < 1;
+						if(!allowsProjectile(data.getPlayer().getOffHandStack())) // Disallow if offhand is occupied
+							return false;
+
+						if(!data.get(OFFHAND_PROJECTILE_AVAILABLE))
+							return false;
+
+						Pair<Hand, MutableInt> cooldown = data.get(ALTERNATING_HAND_COOLDOWN);
+						return cooldown.getLeft() != Hand.OFF_HAND || cooldown.getRight().intValue() <= 0;
+					}
+
+					@Override
+					protected void onCooldownsTriggered(CfaData data) {
+						data.put(OFFHAND_PROJECTILE_AVAILABLE, Boolean.FALSE);
 					}
 				},
 
 				new PreventAttack() {
 					@Override
 					public boolean shouldInterceptAttack(CfaReadableMotionData data, ItemStack weapon, float attackCooldownProgress, @Nullable EntityHitResult entityHitResult, @Nullable BlockHitResult blockHitResult) {
-						long time = data.getPlayer().getWorld().getTime();
-						ProjectileCooldowns cooldowns = data.get(COOLDOWNS);
-						return attackCooldownProgress < 1 && weapon.isEmpty()
-								&& (entityHitResult == null || canDirectHitEntity(entityHitResult))
-								&& (time < cooldowns.noOffhandUntil || time > cooldowns.noMainHandUntil);
+						return data.get(ALTERNATING_HAND_COOLDOWN).getRight().intValue() > 0
+								|| (
+										attackCooldownProgress < 1 && allowsProjectile(weapon)
+								);
+					}
+				},
+
+				new PreventAttack() {
+					@Override
+					public boolean shouldInterceptAttack(CfaReadableMotionData data, ItemStack weapon, float attackCooldownProgress, @Nullable EntityHitResult entityHitResult, @Nullable BlockHitResult blockHitResult) {
+						// Never trigger this interception; we just use it to see when all the other interceptions have
+						// fallen through. If we get here, we know the player's executing a regular-degular attack.
+						// These evaluators only ever run on the client, hence the weird differences in how this value
+						// behaves on client vs on server.
+						data.put(OFFHAND_PROJECTILE_AVAILABLE, Boolean.TRUE);
+						return false;
 					}
 				}
 		);

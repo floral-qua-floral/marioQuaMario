@@ -14,6 +14,9 @@ public interface Powers {
 	String MYCOLOGICAL = "Mycological Nature";
 	String USES_TOAD_CUSTOMIZATIONS = "Uses Toad Customizations";
 
+	// Powers associated with projectile-throwing forms (Fire Flower, Ice Flower, Penguin Suit)
+	String PROJECTILE_AVAILABILITY_INDICATOR = "HUD Projectile Indicator";
+
 	// Powers associated with Raccoon and Tanooki forms
 	String SMB3_IDLE = "SMB3 Idle";
 	String TAIL_ATTACK = "Tail Attack";
