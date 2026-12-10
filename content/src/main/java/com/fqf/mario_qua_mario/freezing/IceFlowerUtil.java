@@ -66,7 +66,7 @@ public class IceFlowerUtil {
 								source, attacker
 						), 2)
 				)
-				: new AbstractMarioProjectileEntity.ProjectileStrikeResult(true, true);
+				: new AbstractMarioProjectileEntity.ProjectileStrikeResult(true, false);
 
 		if(result.targetDamaged() && checkCanEncaseBeforeInflictingDamage) {
 			if(!target.getWorld().isClient() && encase(target) == null)

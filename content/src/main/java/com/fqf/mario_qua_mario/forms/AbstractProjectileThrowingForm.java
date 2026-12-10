@@ -112,9 +112,6 @@ public abstract class AbstractProjectileThrowingForm<Projectile extends Abstract
 	protected abstract boolean canDirectHitEntity(@NotNull EntityHitResult result);
 	protected abstract double getProjectileThrowingAttackSpeedPenalty();
 	protected abstract SoundEvent getThrowSound();
-	protected int getTicksBetweenAlternatingHandThrows() {
-		return 4;
-	}
 
 	protected BiPredicate<PlayerEntity, Arm> getIndicatorPredicate() {
 		return (player, arm) -> {
@@ -171,10 +168,6 @@ public abstract class AbstractProjectileThrowingForm<Projectile extends Abstract
 		}
 
 		private void triggerCooldowns(CfaData data) {
-			Pair<Hand, MutableInt> cooldown = data.get(ALTERNATING_HAND_COOLDOWN);
-			cooldown.setLeft(this.HAND == Hand.MAIN_HAND ? Hand.OFF_HAND : Hand.MAIN_HAND);
-			cooldown.getRight().setValue(AbstractProjectileThrowingForm.this.getTicksBetweenAlternatingHandThrows());
-
 			this.onCooldownsTriggered(data);
 		}
 

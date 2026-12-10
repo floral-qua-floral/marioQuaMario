@@ -79,7 +79,7 @@ public class MarioIceballProjectileEntity extends AbstractBouncingMarioProjectil
 	public boolean hitEntity(Entity target, Entity source, Entity attacker, Entity soundOrigin) {
 		ProjectileStrikeResult result = IceFlowerUtil.iceballHit(target, source, attacker);
 
-		if(!source.getWorld().isClient())
+		if(!source.getWorld().isClient() && result.targetStruck())
 			soundOrigin.playSound(result.targetDamaged() ? MarioSFX.ICEBALL_ENEMY : MarioSFX.ICEBALL_WALL, 1, 1);
 
 		return result.targetDamaged();

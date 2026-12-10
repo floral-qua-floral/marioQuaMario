@@ -79,8 +79,12 @@ public class ParsedAttackInterception {
 			this.DEFINITION.executeServer(authoritativeData, weapon, cooldownProgress, authoritativeData.getPlayer().getServerWorld(), targetBlock, targetEntity);
 
 		if(this.ACTION_TARGET != null) data.setActionTransitionless(this.ACTION_TARGET);
-		if(data.isClient() && this.HAND_TO_SWING != null) data.getPlayer().swingHand(this.HAND_TO_SWING, false);
-		if(this.TRIGGERS_ATTACK_COOLDOWN) data.getPlayer().resetLastAttackedTicks();
+		if(data.isClient() && this.HAND_TO_SWING != null) {
+			data.getPlayer().handSwinging = false; // force the animation to play
+			data.getPlayer().swingHand(this.HAND_TO_SWING, false);
+		}
+		if(this.TRIGGERS_ATTACK_COOLDOWN)
+			data.getPlayer().resetLastAttackedTicks();
 	}
 
 	public boolean isNetworked() {
