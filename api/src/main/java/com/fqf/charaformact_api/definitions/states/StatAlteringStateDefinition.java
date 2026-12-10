@@ -2,9 +2,6 @@ package com.fqf.charaformact_api.definitions.states;
 
 import com.fqf.charaformact_api.util.StatCategory;
 import com.google.common.collect.ImmutableSet;
-import net.minecraft.entity.attribute.EntityAttribute;
-import net.minecraft.entity.attribute.EntityAttributeModifier;
-import net.minecraft.registry.entry.RegistryEntry;
 
 import java.util.Set;
 
@@ -36,14 +33,6 @@ public interface StatAlteringStateDefinition extends CfaStateDefinition {
 
 	}
 	default void accumulateStatModifiers(ImmutableSet.Builder<StatModifier> builder) {
-
-	}
-
-	record AttributeModifierInstruction(
-			RegistryEntry<EntityAttribute> attribute,
-			double d,
-			EntityAttributeModifier.Operation operation
-	) {
 
 	}
 

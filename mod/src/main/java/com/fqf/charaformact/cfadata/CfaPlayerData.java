@@ -12,8 +12,9 @@ import com.fqf.charaformact.registries.power_granting.ParsedForm;
 import com.fqf.charaformact.util.AdvancedWallInfo;
 import com.fqf.charaformact.util.CfaStatCalculationHelper;
 import com.fqf.charaformact.util.DirectionBasedWallInfo;
+import com.fqf.charaformact.util.DynamicAttributeModifierInstance;
 import com.fqf.charaformact_api.cfadata.CfaReadableMotionData;
-import com.fqf.charaformact_api.definitions.states.StatAlteringStateDefinition;
+import com.fqf.charaformact_api.definitions.states.AttributeModifierInstruction;
 import com.fqf.charaformact_api.definitions.states.actions.util.ActionCategory;
 import com.fqf.charaformact_api.definitions.states.actions.util.ActionFlag;
 import com.fqf.charaformact_api.definitions.states.actions.util.WallBodyAlignment;
@@ -175,7 +176,8 @@ public abstract class CfaPlayerData implements CfaReadableMotionData {
 	private final static String GENERATED_MODIFIER_PREFIX = "generated_modifier_";
 
 	private final Set<String> POWERS = new HashSet<>();
-	private final List<StatAlteringStateDefinition.AttributeModifierInstruction> ATTRIBUTE_MODIFIERS = new ArrayList<>();
+	private final Collection<AttributeModifierInstruction> ALL_ATTRIBUTE_MODIFIER_INSTRUCTIONS = new ArrayList<>();
+	private final Collection<DynamicAttributeModifierInstance> DYNAMIC_ATTRIBUTE_MODIFIER_INSTRUCTIONS = new ArrayList<>();
 	private float horizontalScale, verticalScale, eyeHeightScale, horizontalAnimationScale, verticalAnimationScale;
 
 	public float getHorizontalScale() {
@@ -195,13 +197,13 @@ public abstract class CfaPlayerData implements CfaReadableMotionData {
 	}
 
 	public void removeCharacterFormAttributeModifiers() {
-		// Remove all attribute modifiers
+		// Remove all the generated attribute modifiers
 		int removingIndex = 0;
-		for(StatAlteringStateDefinition.AttributeModifierInstruction removeModifier : this.ATTRIBUTE_MODIFIERS) {
+		for(AttributeModifierInstruction removeModifier : this.ALL_ATTRIBUTE_MODIFIER_INSTRUCTIONS) {
 			EntityAttributeInstance attributeInstance = this.getPlayer().getAttributeInstance(removeModifier.attribute());
 			if(attributeInstance == null) {
 				CharaFormAct.LOGGER.error("Trying to remove a generated attribute modifier from attribute {}, however" +
-								" the player has no instance of this attribute?!\n\tPlayer: {}",
+								" the player has no instance of this attribute?!\n\tPlayer in question: {}",
 						removeModifier.attribute().getIdAsString(),
 						this.getPlayer());
 				removingIndex++;
@@ -212,7 +214,8 @@ public abstract class CfaPlayerData implements CfaReadableMotionData {
 		}
 
 		// Clear attribute modifier instructions
-		this.ATTRIBUTE_MODIFIERS.clear();
+		this.ALL_ATTRIBUTE_MODIFIER_INSTRUCTIONS.clear();
+		this.DYNAMIC_ATTRIBUTE_MODIFIER_INSTRUCTIONS.clear();
 	}
 
 	public static boolean getRawDimensions;
@@ -263,17 +266,17 @@ public abstract class CfaPlayerData implements CfaReadableMotionData {
 
 			// Store new attribute modifier instructions
 			if(this.getForm().getHealthBarCount() > 1)
-				this.ATTRIBUTE_MODIFIERS.add(new StatAlteringStateDefinition.AttributeModifierInstruction(
+				this.ALL_ATTRIBUTE_MODIFIER_INSTRUCTIONS.add(new AttributeModifierInstruction.Constant(
 						EntityAttributes.GENERIC_MAX_HEALTH,
 						this.getForm().getHealthBarCount() - 1,
 						EntityAttributeModifier.Operation.ADD_MULTIPLIED_TOTAL
 				));
-			this.ATTRIBUTE_MODIFIERS.addAll(this.getCharacter().ATTRIBUTE_MODIFIERS);
-			this.ATTRIBUTE_MODIFIERS.addAll(this.getForm().ATTRIBUTE_MODIFIERS);
+			this.ALL_ATTRIBUTE_MODIFIER_INSTRUCTIONS.addAll(this.getCharacter().ATTRIBUTE_MODIFIER_INSTRUCTIONS);
+			this.ALL_ATTRIBUTE_MODIFIER_INSTRUCTIONS.addAll(this.getForm().ATTRIBUTE_MODIFIER_INSTRUCTIONS);
 
 			// Create new attribute modifiers
 			int addingIndex = 0;
-			for(StatAlteringStateDefinition.AttributeModifierInstruction addModifier : this.ATTRIBUTE_MODIFIERS) {
+			for(AttributeModifierInstruction addModifier : this.ALL_ATTRIBUTE_MODIFIER_INSTRUCTIONS) {
 				EntityAttributeInstance attributeInstance = this.getPlayer().getAttributeInstance(addModifier.attribute());
 				if(attributeInstance == null) {
 					CharaFormAct.LOGGER.error("Trying to add a generated attribute modifier to attribute {}, however" +
@@ -283,9 +286,20 @@ public abstract class CfaPlayerData implements CfaReadableMotionData {
 					addingIndex++;
 				}
 				else {
+					Identifier modifierId = CharaFormAct.makeID(GENERATED_MODIFIER_PREFIX + addingIndex++);
+					double modifierValue = addModifier.getValue(this);
+
+					if(addModifier.isDynamic())
+						this.DYNAMIC_ATTRIBUTE_MODIFIER_INSTRUCTIONS.add(new DynamicAttributeModifierInstance(
+								addModifier,
+								modifierId,
+								attributeInstance,
+								modifierValue
+						));
+
 					attributeInstance.addTemporaryModifier(new EntityAttributeModifier(
-							CharaFormAct.makeID(GENERATED_MODIFIER_PREFIX + addingIndex++),
-							addModifier.d(),
+							modifierId,
+							modifierValue,
 							addModifier.operation()
 					));
 				}
@@ -323,7 +337,8 @@ public abstract class CfaPlayerData implements CfaReadableMotionData {
 
 	public void tick() {
 		this.onLookAround();
-		this.immersionInfo = null;
+		this.immersionInfo = null; // invalidate the cached fluid immersion
+		this.DYNAMIC_ATTRIBUTE_MODIFIER_INSTRUCTIONS.forEach(modifier -> modifier.tick(this));
 	}
 
 	@Override public double getStat(CfaStat stat) {

@@ -30,6 +30,7 @@ import net.minecraft.server.network.EntityTrackerEntry;
 import net.minecraft.server.network.ServerPlayerEntity;
 import net.minecraft.server.world.ServerWorld;
 import net.minecraft.sound.SoundCategory;
+import net.minecraft.text.Text;
 import net.minecraft.util.Nullables;
 import net.minecraft.util.math.MathHelper;
 import net.minecraft.util.math.Vec3d;
@@ -102,6 +103,13 @@ public class IceEncasementEntity extends AbstractSolidMovingEntity implements Ow
 	@Override
 	public Packet<ClientPlayPacketListener> createSpawnPacket(EntityTrackerEntry entityTrackerEntry) {
 		return new EntitySpawnS2CPacket(this, entityTrackerEntry, this.owner == null ? 0 : this.owner.getId());
+	}
+
+	@Override
+	protected Text getDefaultName() {
+		Entity owner = this.getOwner();
+		if(owner != null) return Text.translatable("entity.mario_qua_mario.ice_encasement.combined", owner.getName());
+		return super.getDefaultName();
 	}
 
 	@Override

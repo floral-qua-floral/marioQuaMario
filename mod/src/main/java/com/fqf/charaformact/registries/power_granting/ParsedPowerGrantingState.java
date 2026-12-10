@@ -2,6 +2,7 @@ package com.fqf.charaformact.registries.power_granting;
 
 import com.fqf.charaformact.registries.ImmutableCollectionHelper;
 import com.fqf.charaformact.registries.ParsedCfaState;
+import com.fqf.charaformact_api.definitions.states.AttributeModifierInstruction;
 import com.fqf.charaformact_api.definitions.states.StatAlteringStateDefinition;
 import com.fqf.charaformact_api.util.CfaStat;
 import net.minecraft.util.Identifier;
@@ -15,7 +16,7 @@ public class ParsedPowerGrantingState extends ParsedCfaState {
 	public final int BUMP_STRENGTH_MODIFIER;
 
 	public final Set<String> POWERS;
-	public final Set<StatAlteringStateDefinition.AttributeModifierInstruction> ATTRIBUTE_MODIFIERS;
+	public final Set<AttributeModifierInstruction> ATTRIBUTE_MODIFIER_INSTRUCTIONS;
 	private final Set<StatAlteringStateDefinition.StatModifier> STAT_MODIFIERS;
 
 	public ParsedPowerGrantingState(Identifier id, StatAlteringStateDefinition definition) {
@@ -27,7 +28,7 @@ public class ParsedPowerGrantingState extends ParsedCfaState {
 		this.BUMP_STRENGTH_MODIFIER = definition.defineBapStrengthModifier();
 
 		this.POWERS = ImmutableCollectionHelper.accumulateSet(definition::accumulatePowers);
-		this.ATTRIBUTE_MODIFIERS = ImmutableCollectionHelper.accumulateSet(definition::accumulateAttributeModifiers);
+		this.ATTRIBUTE_MODIFIER_INSTRUCTIONS = ImmutableCollectionHelper.accumulateSet(definition::accumulateAttributeModifiers);
 		this.STAT_MODIFIERS = ImmutableCollectionHelper.accumulateSet(definition::accumulateStatModifiers);
 	}
 

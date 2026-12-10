@@ -22,6 +22,11 @@ public class Ice extends AbstractProjectileThrowingForm<MarioIceballProjectileEn
 	}
 
 	@Override
+	protected double getProjectileThrowingAttackSpeedPenalty() {
+		return 0.5;
+	}
+
+	@Override
 	protected SoundEvent getThrowSound() {
 		return MarioSFX.ICEBALL;
 	}

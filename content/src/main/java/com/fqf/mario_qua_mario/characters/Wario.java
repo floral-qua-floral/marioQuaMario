@@ -1,5 +1,6 @@
 package com.fqf.mario_qua_mario.characters;
 
+import com.fqf.charaformact_api.definitions.states.AttributeModifierInstruction;
 import com.fqf.charaformact_api.util.StatCategory;
 import com.fqf.mario_qua_mario.MarioQuaMario;
 import com.fqf.mario_qua_mario.util.MarioSFX;
@@ -33,12 +34,19 @@ public class Wario extends AbstractMarioSeriesCharacter {
 		return 1;
 	}
 
-	@Override
-	public void accumulateAttributeModifiers(ImmutableSet.Builder<AttributeModifierInstruction> builder) {
+	@Override public void accumulateAttributeModifiers(ImmutableSet.Builder<AttributeModifierInstruction> builder) {
 		super.accumulateAttributeModifiers(builder);
 		builder.add(
-				new AttributeModifierInstruction(GENERIC_ATTACK_DAMAGE, 4, ADD_VALUE),
-				new AttributeModifierInstruction(GENERIC_ATTACK_SPEED, -0.7, ADD_MULTIPLIED_TOTAL)
+				new AttributeModifierInstruction.Constant(
+						GENERIC_ATTACK_DAMAGE,
+						4,
+						ADD_VALUE
+				),
+				new AttributeModifierInstruction.Constant(
+						GENERIC_ATTACK_SPEED,
+						-0.7,
+						ADD_MULTIPLIED_TOTAL
+				)
 		);
 	}
 

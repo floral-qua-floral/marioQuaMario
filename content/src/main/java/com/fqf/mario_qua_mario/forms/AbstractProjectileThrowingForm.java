@@ -4,6 +4,7 @@ import com.fqf.charaformact_api.cfadata.CfaAuthoritativeData;
 import com.fqf.charaformact_api.cfadata.CfaClientData;
 import com.fqf.charaformact_api.cfadata.CfaData;
 import com.fqf.charaformact_api.cfadata.CfaReadableMotionData;
+import com.fqf.charaformact_api.definitions.states.AttributeModifierInstruction;
 import com.fqf.charaformact_api.definitions.states.FormDefinition;
 import com.fqf.charaformact_api.definitions.states.actions.util.animation.AnimationHelper;
 import com.fqf.charaformact_api.definitions.states.attachments.StateAttachmentKey;
@@ -15,6 +16,8 @@ import com.fqf.mario_qua_mario.util.Powers;
 import com.google.common.collect.ImmutableList;
 import com.google.common.collect.ImmutableSet;
 import net.minecraft.entity.Entity;
+import net.minecraft.entity.attribute.EntityAttributeModifier;
+import net.minecraft.entity.attribute.EntityAttributes;
 import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.item.ItemStack;
 import net.minecraft.server.network.ServerPlayerEntity;
@@ -84,8 +87,9 @@ public abstract class AbstractProjectileThrowingForm<Projectile extends Abstract
 	public void serverTick(CfaAuthoritativeData data) {
 		// On server, the window is open by default. It closes upon throwing an offhand projectile, then opens back
 		// up as soon as the attack cooldown has finished. We do this because we don't have an easy way to detect
-		// regular-degular attacks from the server side, because we're too stupid.
-		if(!data.get(OFFHAND_PROJECTILE_AVAILABLE) && data.getPlayer().getAttackCooldownProgress(0.5F) >= 1)
+		// regular-degular attacks from the server side, because we're too stupid. We use a baseTime of 2 so that it
+		// refreshes just a little early, giving the client more lenience.
+		if(!data.get(OFFHAND_PROJECTILE_AVAILABLE) && data.getPlayer().getAttackCooldownProgress(2) >= 0.8)
 			data.put(OFFHAND_PROJECTILE_AVAILABLE, Boolean.TRUE);
 	}
 
@@ -94,11 +98,24 @@ public abstract class AbstractProjectileThrowingForm<Projectile extends Abstract
 		data.put(INDICATOR_PREDICATE, this.getIndicatorPredicate());
 	}
 
+	@Override
+	public void accumulateAttributeModifiers(ImmutableSet.Builder<AttributeModifierInstruction> builder) {
+		builder.add(
+				new AttributeModifierInstruction.Dynamic(
+						EntityAttributes.GENERIC_ATTACK_SPEED,
+						data -> allowsProjectile(data.getPlayer().getMainHandStack()) ? this.getProjectileThrowingAttackSpeedPenalty() - 1 : 0,
+						EntityAttributeModifier.Operation.ADD_MULTIPLIED_TOTAL
+				)
+		);
+	}
+
 	protected abstract boolean canDirectHitEntity(@NotNull EntityHitResult result);
+	protected abstract double getProjectileThrowingAttackSpeedPenalty();
 	protected abstract SoundEvent getThrowSound();
 	protected int getTicksBetweenAlternatingHandThrows() {
 		return 4;
 	}
+
 	protected BiPredicate<PlayerEntity, Arm> getIndicatorPredicate() {
 		return (player, arm) -> {
 			ItemStack handStack;
@@ -239,7 +256,7 @@ public abstract class AbstractProjectileThrowingForm<Projectile extends Abstract
 						if(!allowsProjectile(data.getPlayer().getOffHandStack())) // Disallow if offhand is occupied
 							return false;
 
-						if(!data.get(OFFHAND_PROJECTILE_AVAILABLE))
+						if(!data.get(OFFHAND_PROJECTILE_AVAILABLE) || attackCooldownProgress >= 1)
 							return false;
 
 						Pair<Hand, MutableInt> cooldown = data.get(ALTERNATING_HAND_COOLDOWN);
@@ -269,7 +286,8 @@ public abstract class AbstractProjectileThrowingForm<Projectile extends Abstract
 						// fallen through. If we get here, we know the player's executing a regular-degular attack.
 						// These evaluators only ever run on the client, hence the weird differences in how this value
 						// behaves on client vs on server.
-						data.put(OFFHAND_PROJECTILE_AVAILABLE, Boolean.TRUE);
+						if(attackCooldownProgress > 0.8)
+							data.put(OFFHAND_PROJECTILE_AVAILABLE, Boolean.TRUE);
 						return false;
 					}
 				}

@@ -44,6 +44,11 @@
   "item.mario_qua_mario.super_leaf": "Super Leaf",
   "item.mario_qua_mario.mini_mushroom": "Mini Mushroom",
 
+  "entity.mario_qua_mario.mario_fireball": "Fireball",
+  "entity.mario_qua_mario.mario_iceball": "Iceball",
+  "entity.mario_qua_mario.ice_encasement": "Encased Entity",
+  "entity.mario_qua_mario.ice_encasement.combined": "Encased %s",
+
   "death.attack.marioStomp": "%s was stomped by %s",
   "death.attack.marioStomp.item": "%s was stomped by %s using %s",
   "death.attack.marioHipDrop": "%s was pounded flat by %s",

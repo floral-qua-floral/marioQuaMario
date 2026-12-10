@@ -1,5 +1,6 @@
 package com.fqf.mario_qua_mario.forms;
 
+import com.fqf.charaformact_api.definitions.states.AttributeModifierInstruction;
 import com.fqf.charaformact_api.definitions.states.FormDefinition;
 import com.fqf.charaformact_api.util.StatCategory;
 import com.fqf.mario_qua_mario.MarioQuaMario;
@@ -64,10 +65,19 @@ public class Mini implements FormDefinition {
 	}
 	@Override public void accumulateAttributeModifiers(ImmutableSet.Builder<AttributeModifierInstruction> builder) {
 		builder.add(
-				new AttributeModifierInstruction(GENERIC_SAFE_FALL_DISTANCE, 0.5, ADD_MULTIPLIED_TOTAL),
-				new AttributeModifierInstruction(GENERIC_STEP_HEIGHT, -0.5, ADD_MULTIPLIED_TOTAL)
+				new AttributeModifierInstruction.Constant(
+						GENERIC_SAFE_FALL_DISTANCE,
+						0.5,
+						ADD_MULTIPLIED_TOTAL
+				),
+				new AttributeModifierInstruction.Constant(
+						GENERIC_STEP_HEIGHT,
+						-0.5,
+						ADD_MULTIPLIED_TOTAL
+				)
 		);
 	}
+
 	@Override public void accumulateStatModifiers(ImmutableSet.Builder<StatModifier> builder) {
 		builder.add(
 				new StatModifier(Set.of(StatCategory.NORMAL_GRAVITY), 0.6),

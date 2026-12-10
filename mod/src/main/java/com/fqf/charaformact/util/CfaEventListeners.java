@@ -2,7 +2,6 @@ package com.fqf.charaformact.util;
 
 import com.fqf.charaformact.CharaFormAct;
 import com.fqf.charaformact.bapping.BlockBappingUtil;
-import com.fqf.charaformact.cfadata.CfaPlayerData;
 import com.fqf.charaformact.cfadata.CfaServerPlayerData;
 import com.fqf.charaformact.packets.CfaPackets;
 import com.fqf.charaformact.registries.power_granting.ParsedForm;
@@ -15,7 +14,6 @@ import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
 import net.minecraft.entity.damage.DamageTypes;
 import net.minecraft.entity.effect.StatusEffects;
-import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.server.network.ServerPlayerEntity;
 
 public class CfaEventListeners {
@@ -32,7 +30,6 @@ public class CfaEventListeners {
 			CfaServerPlayerData oldData = oldPlayer.cfa$getCfaData();
 			if(oldData.isEnabled()) {
 				data.assignCharacter(oldData.getCharacterID());
-
 				// In vanilla, players will of course always respawn with maximum health.
 				// But I've seen some mods that make it so the player can spawn missing some health or hunger. So here
 				// we try to maintain the ratio of filled hearts to empty hearts from when the player initially
@@ -68,15 +65,8 @@ public class CfaEventListeners {
 			if(data.isEnabled()) handler.player.setHealth(data.initialHealth);
 		});
 
-		ServerEntityWorldChangeEvents.AFTER_PLAYER_CHANGE_WORLD.register(((player, origin, destination) -> {
-			CfaServerPlayerData data = player.cfa$getCfaData();
-//			if(data.isEnabled()) {
-//				data.getCharacter().onExit(data);
-//				data.getForm().onExit(data);
-//				data.getAction().onExit(data);
-//			}
-			data.initialApply();
-		}));
+		ServerEntityWorldChangeEvents.AFTER_PLAYER_CHANGE_WORLD.register(((player, origin, destination) ->
+				player.cfa$getCfaData().initialApply()));
 
 		ServerLivingEntityEvents.AFTER_DAMAGE.register((entity, source, baseDamageTaken, damageTaken, blocked) -> {
 			if(!(entity instanceof ServerPlayerEntity player) || entity.isDead()) return;

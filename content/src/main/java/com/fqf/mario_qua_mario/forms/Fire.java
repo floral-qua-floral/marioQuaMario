@@ -20,6 +20,11 @@ public class Fire extends AbstractProjectileThrowingForm<MarioFireballProjectile
 	}
 
 	@Override
+	protected double getProjectileThrowingAttackSpeedPenalty() {
+		return 0.75;
+	}
+
+	@Override
 	protected SoundEvent getThrowSound() {
 		return MarioSFX.FIREBALL;
 	}
