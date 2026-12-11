@@ -18,8 +18,8 @@
   "text.autoconfig.charaformact.option.spinputType": "Spin Input Type",
   "fabric.mods.charaformact.spin": "Spin",
 
-  "gamerule.cfaAllowNullAppearance": "Allow characters to enter forms for which they have no valid model",
-  "gamerule.cfaUseCharacterStats": "Apply character-specific stat modifiers",
+  "gamerule.cfaAllowNullAppearance": "Allow characters to enter forms for which they have no Appearance",
+  "gamerule.cfaUseCharacterStatModifiers": "Apply character-specific stat modifiers",
   "gamerule.cfaRestrictBapsInAdventureMode": "Adventure mode players' baps embrittle blocks instead of breaking them",
   "gamerule.cfaBreakBrittleBlocksInAdventureMode": "Players in adventure mode may break embrittled blocks",
   "gamerule.cfaFriendliesResistCollisionAttacks": "Collision attacks don't damage pets and teammates",

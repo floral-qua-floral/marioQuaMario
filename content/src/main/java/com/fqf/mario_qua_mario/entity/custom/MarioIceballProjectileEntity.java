@@ -90,7 +90,7 @@ public class MarioIceballProjectileEntity extends AbstractBouncingMarioProjectil
 		BlockState state = world.getBlockState(target);
 		if(state.isIn(MQMTags.EXTINGUISHED_BY_ICEBALL)) {
 			if(state.contains(Properties.LIT)) {
-				if(!state.get(Properties.LIT)) return false; // Never extinguish!
+				if(!state.get(Properties.LIT)) return false; // If it's not lit we can't even try to extinguish it
 				if(!world.isClient) {
 					world.setBlockState(target, state.with(Properties.LIT, false), Block.NOTIFY_ALL_AND_REDRAW);
 					world.emitGameEvent(this.getOwner(), GameEvent.BLOCK_CHANGE, target);
@@ -120,7 +120,7 @@ public class MarioIceballProjectileEntity extends AbstractBouncingMarioProjectil
 	public void onRemoved() {
 		super.onRemoved();
 		if(this.getWorld().isClient) {
-			for (int particleCount = 0; particleCount < 6; particleCount++) {
+			for(int particleCount = 0; particleCount < 6; particleCount++) {
 				Random random = this.getRandom();
 				Vec3d offset = new Vec3d(
 						random.nextTriangular(0, REMOVAL_PUFF_RADIUS),
