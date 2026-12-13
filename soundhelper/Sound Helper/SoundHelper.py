@@ -221,6 +221,6 @@ if __name__ == "__main__":
     # handle_sound_set("test", True, content_subtitles, "Output/content/", "Input/MarioContentSfxClass.txt", "Output/content/MarioTestSFX.java.txt",
     #         old_lang_file = "Input/testInput.json")
 
-    handle_sound_set("mario_qua_mario", True, content_subtitles, get_sounds_dot_json_location("content", "mario_qua_mario"), "Input/MarioContentSfxClass.txt", get_java_file_location("content", "MarioSFX", "mario_qua_mario"))
+    handle_sound_set("mario_qua_mario", True, content_subtitles, get_sounds_dot_json_location("mario_qua_mario", "mario_qua_mario"), "Input/MarioContentSfxClass.txt", get_java_file_location("mario_qua_mario", "MarioSFX", "mario_qua_mario"))
 
-    handle_sound_set("charaformact", False, mod_subtitles, get_sounds_dot_json_location("mod", "charaformact"), "Input/MarioModSfxClass.txt", get_java_file_location("mod", "CfaSounds", "charaformact"))
+    handle_sound_set("charaformact", False, mod_subtitles, get_sounds_dot_json_location("charaformact", "charaformact"), "Input/MarioModSfxClass.txt", get_java_file_location("charaformact", "CfaSounds", "charaformact"))

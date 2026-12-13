@@ -39,7 +39,10 @@ fabricApi {
 }
 
 dependencies {
-	implementation(project(path: ':api', configuration: "namedElements"))
+	implementation(project(path: ':charaformact_api', configuration: "namedElements"))
+	include(project(path: ':charaformact_api'))
+	runtimeOnly(project(path: ':charaformact', configuration: "namedElements"))
+	include(project(path: ':charaformact'))
 
 	// To change the versions see the gradle.properties file
 	minecraft "com.mojang:minecraft:${project.minecraft_version}"
@@ -71,7 +74,7 @@ java {
 	// Loom will automatically attach sourcesJar to a RemapSourcesJar task and to the "build" task
 	// if it is present.
 	// If you remove this line, sources will not be generated.
-//	withSourcesJar()
+	withSourcesJar()
 
 	sourceCompatibility = JavaVersion.VERSION_21
 	targetCompatibility = JavaVersion.VERSION_21

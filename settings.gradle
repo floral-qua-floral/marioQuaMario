@@ -10,4 +10,4 @@ pluginManagement {
 }
 
 rootProject.name = 'mario_qua_mario'
-include 'api', 'content', 'mod'
+include 'charaformact_api', 'charaformact', 'mario_qua_mario'

@@ -34,4 +34,4 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: Artifacts
-          path: mod/build/libs/
+          path: mario_qua_mario/build/libs/
