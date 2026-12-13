@@ -35,7 +35,7 @@ repositories {
 	maven { url 'https://maven.wispforest.io/releases' } // Accessories
 	maven { url 'https://maven.su5ed.dev/releases' } // Accessories
 
-	exclusiveContent { // Sable Companion
+	exclusiveContent { // Sable
 		forRepository {
 			maven {
 				url = "https://maven.ryanhcode.dev/releases"
@@ -46,6 +46,14 @@ repositories {
 			includeGroup("dev.ryanhcode.sable")
 			includeGroup("dev.ryanhcode.sable-companion")
 		}
+	}
+	maven { // For Veil (required by Sable???) (GRR)
+		name = 'BlameJared Maven (CrT / Bookshelf)'
+		url = 'https://maven.blamejared.com'
+	}
+	maven { // Forge Config API Port (also required by Sable.....) (GRRRR!)
+		name = "Fuzs Mod Resources"
+		url = "https://raw.githubusercontent.com/Fuzss/modresources/main/maven/"
 	}
 }
 
@@ -99,15 +107,16 @@ dependencies {
 
 	modImplementation("io.wispforest:accessories-fabric:${project.accessories_version}")
 
-//	modCompileOnly("dev.ryanhcode.sable:sable-fabric-${project.minecraft_version}:${project.sable_version}")
-//	include(modApi("dev.ryanhcode.sable-companion:sable-companion-fabric-${project.minecraft_version}:${project.sable_companion_version}"))
+	modCompileOnly("dev.ryanhcode.sable:sable-fabric-${project.minecraft_version}:${project.sable_version}")
+	include(modApi("dev.ryanhcode.sable-companion:sable-companion-fabric-${project.minecraft_version}:${project.sable_companion_version}"))
 }
 
 processResources {
-	inputs.property "version", project.version
+	def version = project.version
+	inputs.property "version", version
 
 	filesMatching("fabric.mod.json") {
-		expand "version": project.version
+		expand "version": version
 	}
 }
 

@@ -1,5 +1,6 @@
 {
   "values": [
+    "#sable:wall_entities",
     "minecraft:leash_knot",
     {
       "id": "connectiblechains:chain_knot",

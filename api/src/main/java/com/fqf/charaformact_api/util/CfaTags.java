@@ -12,7 +12,8 @@ import net.minecraft.util.Identifier;
 import static net.minecraft.registry.RegistryKeys.*;
 
 public interface CfaTags {
-	TagKey<EntityType<?>> NOT_HIT_BY_COLLISION_ATTACKS = getTag(ENTITY_TYPE, "not_hurt_by_collision_attacks");
+	TagKey<EntityType<?>> INTANGIBLE_TO_COLLISION_ATTACKS = getTag(ENTITY_TYPE, "intangible_to_collision_attacks");
+	TagKey<EntityType<?>> INTANGIBLE_TO_COLLISION_ATTACKS_IF_NON_LIVING = getTag(ENTITY_TYPE, "intangible_to_collision_attacks_if_living");
 	TagKey<EntityType<?>> HARMS_COLLISION_ATTACKERS = getTag(ENTITY_TYPE, "harms_collision_attackers");
 
 	TagKey<DamageType> COLLISION_ATTACKS = getTag(DAMAGE_TYPE, "collision_attacks");

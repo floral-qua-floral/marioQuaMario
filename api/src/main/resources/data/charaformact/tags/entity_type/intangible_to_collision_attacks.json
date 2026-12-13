@@ -1,0 +1,16 @@
+{
+  "values": [
+    "#sable:create_contraption",
+    "#sable:wall_entities",
+    "#sable:super_glue",
+    "minecraft:leash_knot",
+    {
+      "id": "connectiblechains:chain_knot",
+      "required": false
+    },
+    {
+      "id": "connectiblechains:chain_collision",
+      "required": false
+    }
+  ]
+}
