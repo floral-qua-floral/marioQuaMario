@@ -1,6 +1,8 @@
 {
   "values": [
     "#sable:wall_entities",
+    "#sable:create_contraption",
+    "#sable:super_glue",
     "minecraft:leash_knot",
     {
       "id": "connectiblechains:chain_knot",
