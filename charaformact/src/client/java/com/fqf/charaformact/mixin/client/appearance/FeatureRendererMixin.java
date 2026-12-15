@@ -1,4 +1,4 @@
-package com.fqf.charaformact.mixin.client;
+package com.fqf.charaformact.mixin.client.appearance;
 
 import com.fqf.charaformact.appearance.FeatureRendererWithMutableRenderer;
 import net.minecraft.client.render.entity.feature.FeatureRenderer;
@@ -24,14 +24,8 @@ import org.spongepowered.asm.mixin.Shadow;
  * designed to be initialized fresh for a single renderer.
  * <p>
  * But lucky for me, it turns out that the only thing really enforcing that expectation is that single immutable context
- * field! And that's private, so it's only ever used in this one singular vanilla class. And so I can be absolutely sure
- * that it is literally only ever referenced in two specific spots, ever, in all of Minecraft. So if I just make those
- * two spots look somewhere else for the feature renderer context, I can basically force a single FeatureRenderer to
- * work a ton of overtime and serve as many entity renderers as I want.
- * <p>
- * I don't even want to think about how badly this might break if another mod tries to do anything remotely similar. But
- * the fact that all of this is THIS outrageously inconvenient makes me feel at least a little assured that other mods
- * are unlikely to act as insane as me and make the context field mutable.
+ * field! So if I use an access widener to make that mutable, it should hopefully be okay with being shared in this way.
+ * I can only hope that this doesn't cause horrible catastrophic extremely obscure consequences for some other mod.
  */
 @Mixin(FeatureRenderer.class)
 public class FeatureRendererMixin<T extends Entity, M extends EntityModel<T>> implements FeatureRendererWithMutableRenderer<T, M> {

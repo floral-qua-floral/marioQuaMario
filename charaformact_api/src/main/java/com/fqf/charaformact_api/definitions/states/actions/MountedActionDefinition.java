@@ -27,7 +27,7 @@ public interface MountedActionDefinition extends IncompleteActionDefinition {
 	 * player into this Action. The return value only matters on the client; the logical server never uses this value.
 	 * This is empty by default because no default dismounting functionality is provided either.
 	 */
-	default @NotNull MutableText defineDismountHint(
+	default @NotNull MutableText getDismountHint(
 			MutableText vanillaHint,
 			Text sneakKeybind, Text jumpKeybind,
 			Text attackKeybind,

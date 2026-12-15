@@ -1,4 +1,4 @@
-package com.fqf.charaformact.mixin.client;
+package com.fqf.charaformact.mixin.client.bap;
 
 import com.fqf.charaformact.bapping.BlockBappingUtil;
 import net.minecraft.block.BlockState;

@@ -15,10 +15,10 @@
     "compat.LivingEntityEmptyTravelMixin",
     "player.data.PlayerEntityCfaDataMixin",
     "player.data.ServerPlayerCfaDataMixin",
-    "player.functionality.EntityMixinForPlayers",
-    "player.functionality.LivingEntityMixinForPlayers",
-    "player.functionality.PlayerEntityMixin",
-    "player.functionality.ServerPlayerEntityMixin"
+    "player.behavior.EntityMixinForPlayers",
+    "player.behavior.LivingEntityMixinForPlayers",
+    "player.behavior.PlayerEntityMixin",
+    "player.behavior.ServerPlayerEntityMixin"
   ],
   "injectors": {
     "defaultRequire": 1

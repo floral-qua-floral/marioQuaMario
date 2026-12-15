@@ -1,10 +1,8 @@
 package com.fqf.charaformact.registries.actions.parsed;
 
-import com.fqf.charaformact.CharaFormAct;
 import com.fqf.charaformact.cfadata.CfaMoveableData;
 import com.fqf.charaformact.registries.actions.AbstractParsedAction;
 import com.fqf.charaformact.registries.actions.UniversalActionDefinitionHelper;
-import com.fqf.charaformact.util.CfaClientHelperManager;
 import com.fqf.charaformact_api.definitions.states.actions.MountedActionDefinition;
 import com.fqf.charaformact_api.definitions.states.actions.util.ActionCategory;
 import com.fqf.charaformact_api.definitions.states.actions.util.ActionTransitionDetails;
@@ -12,11 +10,9 @@ import com.google.common.collect.ImmutableList;
 import net.minecraft.text.MutableText;
 import net.minecraft.text.Text;
 import net.minecraft.util.Identifier;
-import org.jetbrains.annotations.NotNull;
 
 public class ParsedMountedAction extends AbstractParsedAction {
 	private final MountedActionDefinition MOUNTED_DEFINITION;
-	public final @NotNull MutableText DISMOUNT_HINT;
 
 	public static Text sneakKeybind = Text.empty();
 	public static Text jumpKeybind = Text.empty();
@@ -28,8 +24,6 @@ public class ParsedMountedAction extends AbstractParsedAction {
 	public ParsedMountedAction(Identifier id, MountedActionDefinition definition) {
 		super(id, definition);
 		this.MOUNTED_DEFINITION = definition;
-		this.DISMOUNT_HINT = definition.defineDismountHint(vanillaHint, sneakKeybind, jumpKeybind, attackKeybind, forwardKeybind, backwardKeybind);
-		CharaFormAct.LOGGER.info("\nClient Helper Manager: {}\nClient Packet Sender: {}", CfaClientHelperManager.helper, CfaClientHelperManager.packetSender);
 	}
 
 	@Override
@@ -63,5 +57,10 @@ public class ParsedMountedAction extends AbstractParsedAction {
 	@Override
 	protected void accumulateCollisionTransitions(ImmutableList.Builder<ActionTransitionDetails> builder) {
 		this.MOUNTED_DEFINITION.accumulateCollisionTransitions(builder, UniversalActionDefinitionHelper.INSTANCE);
+	}
+
+	public MutableText getDismountHint() {
+//		if(CharaFormAct.getClientHelper() != null) CharaFormAct.getClientHelper().prepareKeybindTexts();
+		return this.MOUNTED_DEFINITION.getDismountHint(vanillaHint, sneakKeybind, jumpKeybind, attackKeybind, forwardKeybind, backwardKeybind);
 	}
 }

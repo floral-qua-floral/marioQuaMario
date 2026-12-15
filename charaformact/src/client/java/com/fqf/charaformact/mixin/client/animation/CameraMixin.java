@@ -1,4 +1,4 @@
-package com.fqf.charaformact.mixin.client;
+package com.fqf.charaformact.mixin.client.animation;
 
 import com.fqf.charaformact.bapping.BlockBappingClientUtil;
 import com.fqf.charaformact.cfadata.util.AdvancedArrangement;
@@ -38,7 +38,6 @@ public abstract class CameraMixin {
 	@Shadow @Final private Vector3f diagonalPlane;
 	@Shadow @Final private Vector3f verticalPlane;
 	@Shadow @Final private Vector3f horizontalPlane;
-	@Shadow private Entity focusedEntity;
 	@Unique private final AdvancedArrangement CAMERA_ARRANGEMENT = new AdvancedArrangement();
 
 	// This is a bit of a weird way to do things, but I dunno, maybe it'll work better with other mods or something ???

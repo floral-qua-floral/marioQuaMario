@@ -1,4 +1,4 @@
-package com.fqf.charaformact.mixin.client;
+package com.fqf.charaformact.mixin.client.player.behavior;
 
 import com.fqf.charaformact.cfadata.CfaMainClientData;
 import com.fqf.charaformact.registries.actions.parsed.ParsedMountedAction;
@@ -18,15 +18,13 @@ import org.spongepowered.asm.mixin.injection.At;
 public abstract class ClientPlayNetworkHandlerMixin {
 	@Shadow public abstract ClientWorld getWorld();
 
-	@Shadow private ClientWorld world;
-
 	@WrapOperation(method = "onEntityPassengersSet", at = @At(value = "INVOKE", target = "Lnet/minecraft/text/Text;translatable(Ljava/lang/String;[Ljava/lang/Object;)Lnet/minecraft/text/MutableText;"))
 	private MutableText adjustDismountHint(String key, Object[] args, Operation<MutableText> original) {
 		ClientPlayerEntity mainPlayer = MinecraftClient.getInstance().player;
 		if(mainPlayer != null) {
 			CfaMainClientData data = mainPlayer.cfa$getCfaData();
 			if(data.isEnabled() && data.getActionCategory() == ActionCategory.MOUNTED) {
-				return ((ParsedMountedAction) data.getAction()).DISMOUNT_HINT;
+				return ((ParsedMountedAction) data.getAction()).getDismountHint();
 			}
 		}
 		return original.call(key, args);

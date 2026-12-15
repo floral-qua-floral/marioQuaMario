@@ -1,4 +1,4 @@
-package com.fqf.charaformact.mixin.player.functionality;
+package com.fqf.charaformact.mixin.player.behavior;
 
 import com.fqf.charaformact.CharaFormAct;
 import com.fqf.charaformact.appearance.ParsedCommonAppearance;
@@ -8,8 +8,6 @@ import com.fqf.charaformact.cfadata.CfaPlayerData;
 import com.fqf.charaformact.cfadata.injections.AdvCfaDataHolder;
 import com.fqf.charaformact.registries.actions.parsed.ParsedWallboundAction;
 import com.fqf.charaformact.util.CfaGamerules;
-import com.fqf.charaformact.util.CfaNbtKeys;
-import com.fqf.charaformact.util.EntitiesMixinInterface;
 import com.fqf.charaformact_api.definitions.states.actions.util.ActionCategory;
 import com.fqf.charaformact_api.definitions.states.actions.util.ActionFlag;
 import com.fqf.charaformact_api.definitions.states.actions.util.WallBodyAlignment;
@@ -18,11 +16,15 @@ import com.llamalad7.mixinextras.injector.v2.WrapWithCondition;
 import com.llamalad7.mixinextras.injector.wrapmethod.WrapMethod;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
-import net.minecraft.entity.*;
+import net.minecraft.block.BlockState;
+import net.minecraft.entity.Entity;
+import net.minecraft.entity.EntityDimensions;
+import net.minecraft.entity.EntityPose;
+import net.minecraft.entity.LivingEntity;
 import net.minecraft.entity.damage.DamageSource;
+import net.minecraft.entity.player.PlayerAbilities;
 import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.entity.player.PlayerModelPart;
-import net.minecraft.nbt.NbtCompound;
 import net.minecraft.server.network.ServerPlayerEntity;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.MathHelper;
@@ -40,15 +42,12 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 import java.util.Set;
 
 @Mixin(PlayerEntity.class)
-public abstract class PlayerEntityMixin extends LivingEntity implements AdvCfaDataHolder, EntitiesMixinInterface {
-	@Shadow public abstract EntityDimensions getBaseDimensions(EntityPose pose);
-
+public abstract class PlayerEntityMixin extends LivingEntityMixinForPlayers implements AdvCfaDataHolder {
 	@Shadow public float strideDistance;
+
 	@Shadow public float prevStrideDistance;
 
-	private PlayerEntityMixin(EntityType<? extends LivingEntity> entityType, World world) {
-		super(entityType, world);
-	}
+	@Shadow public abstract PlayerAbilities getAbilities();
 
 	@Inject(method = "tick", at = @At("HEAD"))
 	private void tickHook(CallbackInfo ci) {
@@ -56,48 +55,33 @@ public abstract class PlayerEntityMixin extends LivingEntity implements AdvCfaDa
 		if(data.isEnabled()) data.tick();
 	}
 
-	@Unique private boolean skippingThroughLivingEntityTravel;
-
-	@Inject(method = "travel", at = @At("HEAD"), cancellable = true)
-	private void travelHook(Vec3d movementInput, CallbackInfo ci) {
-		if(this.cfa$getCfaData() instanceof CfaMoveableData moveableData
-				&& moveableData.doCustomTravel(true)) {
-
+	@WrapMethod(method = "travel")
+	private void replaceTravel(Vec3d movementInput, Operation<Void> original) {
+		if(
+				this.cfa$getCfaData() instanceof CfaMoveableData moveableData
+				&& moveableData.doCustomTravel(true)
+		) {
 			boolean cancelVanillaTravel = moveableData.actionPreventsVanillaTravel();
-			moveableData.customTravel(cancelVanillaTravel, movementInput.z, movementInput.x);
-			if(cancelVanillaTravel) {
-				// SABLE COMPATIBILITY
-				try {
-					this.skippingThroughLivingEntityTravel = true;
-					super.travel(movementInput);
-				}
-				finally {
-					this.skippingThroughLivingEntityTravel = false;
-				}
+			moveableData.customTravel(cancelVanillaTravel, movementInput.z, movementInput.x,
+					cancelVanillaTravel ? inputVelocity -> { // FIXME vanilla travel
+						// We're replacing vanilla travel
+						CharaFormAct.LOGGER.info("vanilla travelly");
 
-				ci.cancel();
-			}
+						return Vec3d.ZERO;
+					}
+					: inputVelocity -> {
+						// Vanilla travel should still occur
+						return inputVelocity;
+					}
+			);
 		}
+		else original.call(movementInput);
 	}
 
-	@Override
-	public boolean cfa$doLivingEntityTravel() {
-		return !this.skippingThroughLivingEntityTravel;
-	}
-
-	@WrapMethod(method = "updatePose")
-	private void updatePoseHook(Operation<Void> original) {
+	@Inject(method = "updatePose", at = @At("HEAD"))
+	private void triggerCompressionTransitions(CallbackInfo ci) {
 		if(this.cfa$getCfaData() instanceof CfaMoveableData moveableData && moveableData.isEnabled())
 			moveableData.customUpdatePose();
-		else
-			original.call();
-	}
-
-	@Override
-	public boolean cfa$shouldStepOnBlock() {
-		CfaPlayerData data = this.cfa$getCfaData();
-		if(!data.isEnabled()) return true;
-		return !data.getAction().FLAGS.contains(ActionFlag.NO_STEP);
 	}
 
 	@Inject(method = "shouldSwimInFluids", at = @At("HEAD"), cancellable = true)
@@ -131,20 +115,7 @@ public abstract class PlayerEntityMixin extends LivingEntity implements AdvCfaDa
 	private void preventViewBobbing(CallbackInfo ci) {
 		CfaPlayerData data = this.cfa$getCfaData();
 		if(data.isClient() && data.isEnabled() && data.getAction().FLAGS.contains(ActionFlag.NO_VIEW_BOB))
-			strideDistance = prevStrideDistance * 0.6F;
-	}
-
-	@Override
-	public float cfa$calculateNextStepSoundDistance(Operation<Float> original) {
-		ParsedCommonAppearance appearance = this.cfa$getCfaData().getAppearance();
-		if(appearance == null) return EntitiesMixinInterface.super.cfa$calculateNextStepSoundDistance(original);
-		else return this.distanceTraveled + appearance.STRIDE_LENGTH;
-	}
-
-	@Override
-	public void cfa$afterMounting(Entity mount) {
-		CfaPlayerData data = this.cfa$getCfaData();
-		if(data.isEnabled()) data.setActionTransitionless(data.getCharacter().getMountedAction(data, mount));
+			this.strideDistance = this.prevStrideDistance * 0.6F;
 	}
 
 	@Inject(method = "shouldDismount", at = @At("HEAD"), cancellable = true)
@@ -165,36 +136,6 @@ public abstract class PlayerEntityMixin extends LivingEntity implements AdvCfaDa
 	@WrapWithCondition(method = "jump", at = @At(value = "INVOKE", target = "Lnet/minecraft/entity/LivingEntity;jump()V"))
 	private boolean preventLivingEntityJump(LivingEntity instance) {
 		return !cfa$getCfaData().doCustomTravel(false);
-	}
-
-	@Inject(method = "writeCustomDataToNbt", at = @At(value = "INVOKE", target = "Lnet/minecraft/entity/LivingEntity;writeCustomDataToNbt(Lnet/minecraft/nbt/NbtCompound;)V", shift = At.Shift.AFTER))
-	private void writeCfaDataToNBT(NbtCompound nbt, CallbackInfo ci) {
-		NbtCompound persistentData = new NbtCompound();
-		CfaPlayerData data = cfa$getCfaData();
-
-		boolean enabled = data.isEnabled();
-		persistentData.putBoolean(CfaNbtKeys.ENABLED, enabled);
-		if(enabled) {
-			persistentData.putString(CfaNbtKeys.CHARACTER, data.getCharacterID().toString());
-			persistentData.putString(CfaNbtKeys.FORM, data.getFormID().toString());
-		}
-
-		if(CharaFormAct.CONFIG.logNBTReadWrite()) CharaFormAct.LOGGER.info("Writing player NBT:\nEnabled: {}\nCharacter: {}\nForm: {}",
-				persistentData.getBoolean(CfaNbtKeys.ENABLED),
-				persistentData.getString(CfaNbtKeys.CHARACTER),
-				persistentData.getString(CfaNbtKeys.FORM));
-
-		nbt.put(CfaNbtKeys.DATA, persistentData);
-	}
-
-	@Override
-	public boolean cfa$isInSneakingPose(boolean vanillaResult) {
-		return this.cfa$getCfaData().doCustomTravel(true) && this.cfa$getCfaData().getAction().FLAGS.contains(ActionFlag.CROUCHING);
-	}
-
-	@Override
-	public boolean cfa$canSetSwimming() {
-		return !this.cfa$getCfaData().isEnabled();
 	}
 
 	@Inject(method = "updateSwimming", at = @At("HEAD"), cancellable = true)
@@ -244,10 +185,22 @@ public abstract class PlayerEntityMixin extends LivingEntity implements AdvCfaDa
 		return original.call(instance, vec.multiply(horizontalScale, data.getVerticalScale(), horizontalScale));
 	}
 
+	@WrapMethod(method = "isSwimming")
+	private boolean isSwimming(Operation<Boolean> original) {
+		return this.cfa$getCfaData().isEnabled() ? this.cfa$getCfaData().getAction().FLAGS.contains(ActionFlag.DIVING) : original.call();
+	}
+
+	// Stubs for ServerPlayerEntityMixin:
+	@ModifyExpressionValue(method = "applyDamage", at = @At(value = "INVOKE", target = "Ljava/lang/Math;max(FF)F"))
+	public float modifyDamageImmediatelyBeforeApplication(float original) {
+		return original;
+	}
+
+	// From LivingEntityMixinForPlayers:
 	@Override
-	public float cfa$modifyBodyRotationForTurnHead(float bodyRotation) {
+	public float wrapTurnHead(float bodyRotation, float headRotation, Operation<Float> original) {
 		CfaPlayerData data = this.cfa$getCfaData();
-		boolean rotateBody;
+		boolean canRotateBody;
 
 		if(data.isEnabled()) {
 			if(data.headRestricted == CfaPlayerData.HeadRestrictionType.NORMAL) {
@@ -256,49 +209,111 @@ public abstract class PlayerEntityMixin extends LivingEntity implements AdvCfaDa
 				bodyRotation = this.getYaw();
 			}
 
-			rotateBody = data.getActionCategory() != ActionCategory.WALLBOUND || ((ParsedWallboundAction) data.getAction()).ALIGNMENT == WallBodyAlignment.ANY;
+			canRotateBody = data.getActionCategory() != ActionCategory.WALLBOUND || ((ParsedWallboundAction) data.getAction()).ALIGNMENT == WallBodyAlignment.ANY;
 		}
-		else rotateBody = true;
+		else canRotateBody = true;
 
-		return rotateBody ? bodyRotation : this.bodyYaw;
+		return super.wrapTurnHead(canRotateBody ? bodyRotation : this.bodyYaw, headRotation, original);
 	}
 
 	@Override
-	public void cfa$wrapPushAwayFrom(Entity entity, Operation<Void> original) {
-		if(this.cfa$getCfaData() instanceof CfaMoveableData data && data.isEnabled()) {
+	public void pushAwayFromMixin(Entity entity, Operation<Void> original) {
+		if(this.cfa$getCfaData() instanceof CfaMoveableData data && data.doCustomTravel(false)) {
 			// Entity pushing affects special nudgeVel, which follows vanilla-like physics
 			Vec3d trueVelocity = this.getVelocity();
 			this.setVelocity(data.nudgeVel);
-			original.call(entity);
+			super.pushAwayFromMixin(entity, original);
 			data.nudgeVel = this.getVelocity();
 			this.setVelocity(trueVelocity);
-			return;
 		}
-		original.call(entity);
+		else super.pushAwayFromMixin(entity, original);
 	}
 
 	@Override
-	public void cfa$afterChangeLookDirection() {
+	public boolean canDoSwimmingPoseLean(LivingEntity instance, Operation<Boolean> original) {
+		return super.canDoSwimmingPoseLean(instance, original) && !this.cfa$getCfaData().isEnabled();
+	}
+
+	@Override
+	public boolean wrapIsClimbing(Operation<Boolean> original) {
+		CfaPlayerData data = this.cfa$getCfaData();
+		return data.isEnabled() ? data.getAction().FLAGS.contains(ActionFlag.CLIMBING) : super.wrapIsClimbing(original);
+	}
+
+	@Override
+	public void wrapUpdateLimbs(float posDelta, Operation<Void> original) {
+		ParsedCommonAppearance appearance = this.cfa$getCfaData().getAppearance();
+		super.wrapUpdateLimbs(appearance == null ? posDelta : posDelta * appearance.LIMB_SWING_MULTIPLIER, original);
+	}
+
+	// From EntityMixinForPlayers:
+	@Override
+	public boolean conditionallyStepOnBlock(BlockPos pos, BlockState state, boolean playSound, boolean emitEvent, Vec3d movement, Operation<Boolean> original) {
+		return this.isStepping() && super.conditionallyStepOnBlock(pos, state, playSound, emitEvent, movement, original);
+	}
+
+	@Override
+	public void conditionallyPlayStepSounds(BlockPos pos, BlockState state, Operation<Void> original) {
+		if(this.isStepping())
+			super.conditionallyPlayStepSounds(pos, state, original);
+	}
+
+	@Unique private boolean isStepping() {
+		CfaPlayerData data = this.cfa$getCfaData();
+		if(!data.isEnabled()) return true;
+		return !data.getAction().FLAGS.contains(ActionFlag.NO_STEP);
+	}
+
+	@Override
+	public float calculateAppearanceBasedStepSoundDistance(Operation<Float> original) {
+		ParsedCommonAppearance appearance = this.cfa$getCfaData().getAppearance();
+		if(appearance == null) return super.calculateAppearanceBasedStepSoundDistance(original);
+		else return this.distanceTraveled + appearance.STRIDE_LENGTH;
+	}
+
+	@Override
+	public void enterMountedActionAfterMounting(Entity entity, boolean force, CallbackInfoReturnable<Boolean> cir) {
+		super.enterMountedActionAfterMounting(entity, force, cir);
+		if(cir.getReturnValue()) {
+			CfaPlayerData data = this.cfa$getCfaData();
+			if(data.isEnabled()) data.setActionTransitionless(data.getCharacter().getMountedAction(data, entity));
+		}
+	}
+
+	@Override
+	public boolean modifyIsInSneakingPose(boolean original) {
+		if(this.cfa$getCfaData().doCustomTravel(true))
+			return this.cfa$getCfaData().getAction().FLAGS.contains(ActionFlag.CROUCHING);
+		else
+			return super.modifyIsInSneakingPose(original);
+	}
+
+	@Override
+	public void wrapSetSwimming(boolean swimming, Operation<Void> original) {
+		super.wrapSetSwimming(swimming && !this.cfa$getCfaData().isEnabled(), original);
+	}
+
+	@Override
+	public void afterChangeLookDirectionMixin(double cursorDeltaX, double cursorDeltaY, CallbackInfo ci) {
 		this.cfa$getCfaData().onLookAround();
 	}
 
 	@Override
-	public boolean cfa$canBeSneaky() {
-		return !this.cfa$getCfaData().isEnabled() || this.cfa$getCfaData().getAction().FLAGS.contains(ActionFlag.ALLOW_STEALTH);
-	}
-
-	@ModifyExpressionValue(method = "applyDamage", at = @At(value = "INVOKE", target = "Ljava/lang/Math;max(FF)F"))
-	private float dampenRolloverDamage(float original) {
-		return this.cfa$modifyDamageRightBeforeApplication(original);
-	}
-
-	@WrapMethod(method = "isSwimming")
-	private boolean isSwimming(Operation<Boolean> original) {
-		return this.cfa$getCfaData().isEnabled() ? this.cfa$getCfaData().getAction().FLAGS.contains(ActionFlag.DIVING) : original.call();
+	public boolean modifySneakiness(boolean original) {
+		return super.modifySneakiness(original) && (!this.cfa$getCfaData().isEnabled() || this.cfa$getCfaData().getAction().FLAGS.contains(ActionFlag.ALLOW_STEALTH));
 	}
 
 	@Override
-	public EntityPose cfa$replaceCurrentPose(EntityPose original) {
+	public void wrapSetPose(EntityPose pose, Operation<Void> original) {
+		super.wrapSetPose(this.replacePose(pose), original);
+	}
+
+	@Override
+	public EntityPose modifyGetPose(EntityPose original) {
+		return this.replacePose(super.modifyGetPose(original));
+	}
+
+	@Unique private EntityPose replacePose(EntityPose original) {
 		CfaPlayerData data = this.cfa$getCfaData();
 		if(!data.isEnabled() || switch(original) {
 			case STANDING, SWIMMING, CROUCHING -> false; // Only allow replacing these specific Poses
@@ -308,16 +323,5 @@ public abstract class PlayerEntityMixin extends LivingEntity implements AdvCfaDa
 		if(flags.contains(ActionFlag.DIVING)) return EntityPose.SWIMMING;
 		if(flags.contains(ActionFlag.CROUCHING)) return EntityPose.CROUCHING;
 		return EntityPose.STANDING;
-	}
-
-	@Override
-	public boolean cfa$allowSwimmingPoseLean() {
-		return !this.cfa$getCfaData().isEnabled();
-	}
-
-	@Override
-	public boolean cfa$isClimbing(boolean original) {
-		CfaPlayerData data = this.cfa$getCfaData();
-		return data.isEnabled() ? data.getAction().FLAGS.contains(ActionFlag.CLIMBING) : original;
 	}
 }

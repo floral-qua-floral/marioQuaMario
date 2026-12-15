@@ -5,6 +5,7 @@ import com.fqf.charaformact.appearance.AppearanceRenderer;
 import com.fqf.charaformact.appearance.ClientAppearanceCollector;
 import com.fqf.charaformact.appearance.ParsedClientAppearance;
 import com.fqf.charaformact.cfadata.CfaAppearanceData;
+import com.fqf.charaformact.mixin.client.appearance.LivingEntityRendererMixin;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import com.llamalad7.mixinextras.sugar.Local;
@@ -95,9 +96,16 @@ public abstract class PlayerEntityRendererMixin extends LivingEntityRendererMixi
 		if(entity instanceof AbstractClientPlayerEntity player) data = player.cfa$getAppearanceData();
 		else data = null;
 
-		if(data != null) data.doingFirstPersonHand = true;
-		original.call(instance, entity, limbAngle, limbDistance, animationProgress, headYaw, headPitch);
-		if(data != null) data.doingFirstPersonHand = false;
+		// duplicated code is silly.....
+		if(data == null)
+			original.call(instance, entity, limbAngle, limbDistance, animationProgress, headYaw, headPitch);
+		else try {
+			data.doingFirstPersonHand = true;
+			original.call(instance, entity, limbAngle, limbDistance, animationProgress, headYaw, headPitch);
+		}
+		finally {
+			data.doingFirstPersonHand = false;
+		}
 	}
 
 	@WrapOperation(

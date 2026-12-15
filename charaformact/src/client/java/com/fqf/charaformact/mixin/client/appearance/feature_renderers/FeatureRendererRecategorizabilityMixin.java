@@ -1,4 +1,4 @@
-package com.fqf.charaformact.mixin.client.features;
+package com.fqf.charaformact.mixin.client.appearance.feature_renderers;
 
 import com.fqf.charaformact.appearance.RecategorizableFeatureRenderer;
 import com.fqf.charaformact_api.appearance.equipment.EquipmentFeatureCategory;

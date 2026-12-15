@@ -11,12 +11,14 @@ public class ParsedCommonAppearance {
 	public final Identifier ID;
 
 	public final float STRIDE_LENGTH;
+	public final float LIMB_SWING_MULTIPLIER;
 	public final float ARM_LENGTH;
 
 	public ParsedCommonAppearance(Identifier id, CommonAppearanceDefinition definition) {
 		this.ID = id;
 
 		this.STRIDE_LENGTH = definition.getStrideLength();
+		this.LIMB_SWING_MULTIPLIER = 1 / this.STRIDE_LENGTH;
 		this.ARM_LENGTH = definition.getArmLength();
 	}
 }

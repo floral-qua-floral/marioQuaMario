@@ -1,4 +1,4 @@
-package com.fqf.charaformact.mixin.client;
+package com.fqf.charaformact.mixin.client.appearance;
 
 import com.fqf.charaformact.CharaFormAct;
 import com.fqf.charaformact.appearance.ClientAppearanceCollector;

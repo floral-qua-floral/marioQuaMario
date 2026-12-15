@@ -1,4 +1,4 @@
-package com.fqf.charaformact.mixin.client;
+package com.fqf.charaformact.mixin.client.appearance;
 
 import net.minecraft.client.model.ModelPart;
 import org.spongepowered.asm.mixin.Mixin;

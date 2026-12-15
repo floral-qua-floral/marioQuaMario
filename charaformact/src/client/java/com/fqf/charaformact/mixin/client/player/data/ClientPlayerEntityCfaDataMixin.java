@@ -1,4 +1,4 @@
-package com.fqf.charaformact.mixin.client;
+package com.fqf.charaformact.mixin.client.player.data;
 
 import com.fqf.charaformact.cfadata.CfaAppearanceData;
 import com.fqf.charaformact.cfadata.CfaMainClientData;

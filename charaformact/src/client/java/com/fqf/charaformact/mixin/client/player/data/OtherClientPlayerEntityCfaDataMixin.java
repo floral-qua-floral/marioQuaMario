@@ -1,4 +1,4 @@
-package com.fqf.charaformact.mixin.client;
+package com.fqf.charaformact.mixin.client.player.data;
 
 import com.fqf.charaformact.cfadata.CfaAppearanceData;
 import com.fqf.charaformact.cfadata.CfaOtherClientData;
@@ -17,7 +17,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 @Mixin(OtherClientPlayerEntity.class)
 public class OtherClientPlayerEntityCfaDataMixin implements AdvCfaOtherClientDataHolder, CfaClientDataHolder {
-	@Unique private CfaOtherClientData cfaData = new CfaOtherClientData((OtherClientPlayerEntity) (Object) this);
+	@Unique private final CfaOtherClientData CFA_DATA = new CfaOtherClientData((OtherClientPlayerEntity) (Object) this);
 
 	@Override public CfaClientData cfa$getCfaClientData() {
 		return this.cfa$getCfaData();
@@ -25,17 +25,17 @@ public class OtherClientPlayerEntityCfaDataMixin implements AdvCfaOtherClientDat
 
 	@Inject(method = "<init>", at = @At("RETURN"))
 	private void constructorHook(ClientWorld clientWorld, GameProfile gameProfile, CallbackInfo ci) {
-		this.cfaData.initialApply();
+		this.CFA_DATA.initialApply();
 	}
 
 	@Override
 	public @NotNull CfaOtherClientData cfa$getCfaData() {
-		return this.cfaData;
+		return this.CFA_DATA;
 	}
 
 	@Override
 	public @NotNull CfaAppearanceData<CfaOtherClientData> cfa$getAppearanceData() {
-		return this.cfaData.APPEARANCE_DATA;
+		return this.CFA_DATA.APPEARANCE_DATA;
 	}
 
 }

@@ -20,6 +20,7 @@ import org.jetbrains.annotations.Nullable;
 import org.joml.Vector2d;
 
 import java.util.HashSet;
+import java.util.function.Function;
 
 public abstract class CfaMoveableData extends CfaPlayerData implements CfaTravelData {
 	// TODO: Make jump capping Mario-specific?
@@ -300,12 +301,12 @@ public abstract class CfaMoveableData extends CfaPlayerData implements CfaTravel
 
 	public void customUpdatePose() {
 		switch(this.getPlayer().getPose()) {
-			case CROUCHING, SWIMMING -> this.getPlayer().setPose(EntityPose.STANDING);
+			case STANDING, CROUCHING, SWIMMING -> this.getPlayer().setPose(EntityPose.STANDING);
 		}
 		ParsedActionHelper.attemptCompressionTransitions(this);
 	}
 
-	public abstract void customTravel(boolean cancelVanillaTravel, double forwardInput, double strafeInput);
+	public abstract void customTravel(boolean cancelVanillaTravel, double forwardInput, double strafeInput, Function<Vec3d, Vec3d> livingEntityTravel);
 
 	public boolean applyLevitation() {
 		StatusEffectInstance levitationEffect = this.getPlayer().getStatusEffect(StatusEffects.LEVITATION);

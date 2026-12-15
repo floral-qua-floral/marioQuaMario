@@ -1,4 +1,4 @@
-package com.fqf.charaformact.mixin.client;
+package com.fqf.charaformact.mixin.client.animation;
 
 import com.fqf.charaformact.appearance.ParsedClientAppearance;
 import com.fqf.charaformact.cfadata.CfaAppearanceData;
@@ -20,7 +20,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 @Mixin(PlayerEntityModel.class)
 public abstract class PlayerEntityModelMixin<T extends LivingEntity> extends BipedEntityModel<T> {
-	@Shadow @Final public ModelPart cloak;
+	@Shadow @Final private ModelPart cloak;
 
 	public PlayerEntityModelMixin(ModelPart root) {
 		super(root);
@@ -40,7 +40,14 @@ public abstract class PlayerEntityModelMixin<T extends LivingEntity> extends Bip
 		}
 	}
 
-	@Inject(method = "setAngles(Lnet/minecraft/entity/LivingEntity;FFFFF)V", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/render/entity/model/BipedEntityModel;setAngles(Lnet/minecraft/entity/LivingEntity;FFFFF)V", shift = At.Shift.AFTER))
+	@Inject(
+			method = "setAngles(Lnet/minecraft/entity/LivingEntity;FFFFF)V",
+			at = @At(
+					value = "INVOKE",
+					target = "Lnet/minecraft/client/render/entity/model/BipedEntityModel;setAngles(Lnet/minecraft/entity/LivingEntity;FFFFF)V",
+					shift = At.Shift.AFTER
+			)
+	)
 	private void handleCfaAnimations(T livingEntity, float limbAngle, float limbDistance, float animationProgress, float headYaw, float headPitch, CallbackInfo ci) {
 		if(livingEntity instanceof AbstractClientPlayerEntity player) {
 			@NotNull CfaAnimatingData data = (CfaAnimatingData) player.cfa$getCfaData();

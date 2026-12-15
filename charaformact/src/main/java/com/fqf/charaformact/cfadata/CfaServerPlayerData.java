@@ -30,6 +30,7 @@ import org.jetbrains.annotations.Nullable;
 import java.util.HashSet;
 import java.util.Objects;
 import java.util.Set;
+import java.util.function.Function;
 
 public class CfaServerPlayerData extends CfaMoveableData implements CfaAuthoritativeData {
 	private final ServerPlayerEntity PLAYER;
@@ -215,7 +216,7 @@ public class CfaServerPlayerData extends CfaMoveableData implements CfaAuthorita
 	}
 
 	@Override
-	public void customTravel(boolean cancelVanillaTravel, double forwardInput, double strafeInput) {
+	public void customTravel(boolean cancelVanillaTravel, double forwardInput, double strafeInput, Function<Vec3d, Vec3d> livingEntityTravel) {
 		ParsedActionHelper.attemptTransitions(this, TransitionPhase.BASIC);
 		// Check for Elytra and Creative Flight
 		ParsedActionHelper.attemptTransitions(this, TransitionPhase.WORLD_COLLISION_EARLY);

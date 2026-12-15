@@ -1,4 +1,4 @@
-package com.fqf.charaformact.mixin.client.features;
+package com.fqf.charaformact.mixin.client.appearance.feature_renderers;
 
 import com.fqf.charaformact.appearance.ParsedClientAppearance;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;

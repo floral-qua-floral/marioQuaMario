@@ -1,4 +1,4 @@
-package com.fqf.charaformact.mixin.client;
+package com.fqf.charaformact.mixin.client.animation;
 
 import com.fqf.charaformact.cfadata.util.ActiveAnimation;
 import com.fqf.charaformact_api.definitions.states.actions.util.animation.AnimationFlag;
@@ -75,13 +75,13 @@ public abstract class BipedEntityModelMixin<T extends LivingEntity> extends Anim
 
 	@Unique
 	private static boolean getMirroredFlagStatus(EnumSet<AnimationFlag> flags, AnimationFlag flag, boolean mirror) {
-		return flags.contains(switch(flag) {
+		return flags.contains(mirror ? switch(flag) {
 			case NO_RIGHT_ARM_SWING -> AnimationFlag.NO_LEFT_ARM_SWING;
 			case NO_LEFT_ARM_SWING -> AnimationFlag.NO_RIGHT_ARM_SWING;
 			case NO_RIGHT_LEG_SWING -> AnimationFlag.NO_LEFT_LEG_SWING;
 			case NO_LEFT_LEG_SWING -> AnimationFlag.NO_RIGHT_LEG_SWING;
 			default -> throw new IllegalArgumentException("Trying to mirror non-mirrorable animation flag");
-		});
+		} : flag);
 	}
 
 	@WrapOperation(method = "setAngles(Lnet/minecraft/entity/LivingEntity;FFFFF)V", at = @At(value = "FIELD", target = "Lnet/minecraft/client/model/ModelPart;pitch:F", opcode = Opcodes.PUTFIELD))

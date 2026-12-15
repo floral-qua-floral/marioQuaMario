@@ -38,6 +38,7 @@ import org.joml.Vector2d;
 import org.joml.Vector3f;
 
 import java.util.*;
+import java.util.function.Function;
 
 public class CfaMainClientData extends CfaMoveableData implements CfaClientDataImpl {
 	private final ClientPlayerEntity PLAYER;
@@ -209,7 +210,7 @@ public class CfaMainClientData extends CfaMoveableData implements CfaClientDataI
 		this.INPUTS.updateButtons();
 	}
 
-	@Override public void customTravel(boolean cancelVanillaTravel, double forwardInput, double strafeInput) {
+	@Override public void customTravel(boolean cancelVanillaTravel, double forwardInput, double strafeInput, Function<Vec3d, Vec3d> livingEntityTravel) {
 		this.HELD_TRANSITION_PACKETS.clear();
 		this.INPUTS.updateAnalog(forwardInput, strafeInput);
 

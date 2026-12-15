@@ -1,19 +1,17 @@
-package com.fqf.charaformact.mixin.client;
+package com.fqf.charaformact.mixin.client.player.behavior;
 
 import com.fqf.charaformact.cfadata.CfaMainClientData;
 import com.fqf.charaformact.cfadata.injections.AdvCfaMainClientDataHolder;
+import com.fqf.charaformact.mixin.player.behavior.PlayerEntityMixin;
 import com.fqf.charaformact.util.CfaPositionSettable;
 import com.fqf.charaformact_api.definitions.states.actions.util.ActionFlag;
 import com.llamalad7.mixinextras.injector.wrapmethod.WrapMethod;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
-import com.mojang.authlib.GameProfile;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.input.Input;
-import net.minecraft.client.network.AbstractClientPlayerEntity;
 import net.minecraft.client.network.ClientPlayerEntity;
-import net.minecraft.client.world.ClientWorld;
 import net.minecraft.entity.MovementType;
 import net.minecraft.entity.player.PlayerAbilities;
 import net.minecraft.network.packet.CustomPayload;
@@ -27,22 +25,18 @@ import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
-import org.spongepowered.asm.mixin.injection.Slice;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 import java.util.List;
 
 @Mixin(ClientPlayerEntity.class)
-public abstract class ClientPlayerEntityMixin extends AbstractClientPlayerEntity implements AdvCfaMainClientDataHolder, CfaPositionSettable {
+public abstract class ClientPlayerEntityMixin extends PlayerEntityMixin implements AdvCfaMainClientDataHolder, CfaPositionSettable {
 	@Shadow @Final protected MinecraftClient client;
-
 	@Shadow public Input input;
 
-	public ClientPlayerEntityMixin(ClientWorld world, GameProfile profile) {
-		super(world, profile);
-		throw new AssertionError("Mixin constructor?!");
-	}
+	@Shadow public abstract void move(MovementType movementType, Vec3d movement);
+	@Shadow public abstract boolean isSubmergedInWater();
 
 	@Inject(method = "canSprint", at = @At("HEAD"), cancellable = true)
 	private void preventSprinting(CallbackInfoReturnable<Boolean> cir) {
@@ -83,15 +77,6 @@ public abstract class ClientPlayerEntityMixin extends AbstractClientPlayerEntity
 	private void preventSneakPose(CallbackInfoReturnable<Boolean> cir) {
 		if(!this.cfa$getCfaData().isEnabled()) return;
 		cir.setReturnValue(this.cfa$getCfaData().getAction().FLAGS.contains(ActionFlag.CROUCHING));
-	}
-
-	@Override
-	public void cfa$setPos(Vec3d pos) {
-		// will this fix it please\
-		this.move(MovementType.SELF, pos.subtract(this.getPos()));
-//		this.lastX = pos.x;
-//		this.lastBaseY = pos.y;
-//		this.lastZ = pos.z;
 	}
 
 	@Inject(method = "sendMovementPackets", at = @At("RETURN"))
@@ -146,7 +131,7 @@ public abstract class ClientPlayerEntityMixin extends AbstractClientPlayerEntity
 	@WrapMethod(method = "isWalking")
 	private boolean sometimesAllowAnyDirectionalWalking(Operation<Boolean> original) {
 		if(this.enabledAndHasFlag(ActionFlag.OMNI_DIRECTIONAL_SPRINT)) {
-			if(this.isSubmergedInWater)
+			if(this.isSubmergedInWater())
 				return !MathHelper.approximatelyEquals(this.input.movementForward, 0)
 						|| !MathHelper.approximatelyEquals(this.input.movementSideways, 0);
 			else
@@ -171,5 +156,18 @@ public abstract class ClientPlayerEntityMixin extends AbstractClientPlayerEntity
 	private boolean enabledAndHasFlag(ActionFlag flag) {
 		CfaMainClientData data = this.cfa$getCfaData();
 		return data.isEnabled() && data.getAction().FLAGS.contains(flag);
+	}
+
+	// From EntityMixinForPlayers:
+	@Override
+	public void wrapMove(MovementType movementType, Vec3d movement, Operation<Void> original) {
+		// Preempt movement with bapping here, instead of inside the travel method??
+		super.wrapMove(movementType, movement, original);
+	}
+
+	// From CfaPositionSettable:
+	@Override
+	public void cfa$setPos(Vec3d pos) {
+		this.move(MovementType.SELF, pos.subtract(this.getPos()));
 	}
 }

@@ -43,7 +43,6 @@ public class ParsedClientAppearance extends ParsedCommonAppearance {
 	public final TransformationInstructions FP_EMPTY_HAND_TRANSFORMATION;
 	public final TransformationInstructions FP_FILLED_HAND_TRANSFORMATION;
 
-	public final float LIMB_SWING_MULTIPLIER;
 	public final float VIEW_BOB_MULTIPLIER;
 
 	public final Map<VanillaPart, Map<EquipmentFeatureCategory, TransformationInstructions>> FEATURE_TRANSFORMATION_INSTRUCTIONS;
@@ -109,7 +108,6 @@ public class ParsedClientAppearance extends ParsedCommonAppearance {
 		);
 		this.mirrorTransformationInstructions(VanillaPart.RIGHT_LEG, VanillaPart.LEFT_LEG);
 
-		this.LIMB_SWING_MULTIPLIER = 1 / this.STRIDE_LENGTH;
 		this.VIEW_BOB_MULTIPLIER = this.LIMB_SWING_MULTIPLIER;
 	}
 

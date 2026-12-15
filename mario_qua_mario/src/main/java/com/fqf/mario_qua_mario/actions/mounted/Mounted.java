@@ -19,7 +19,7 @@ import java.util.Objects;
 public class Mounted implements MountedActionDefinition {
 	public static final Identifier ID = MarioQuaMario.makeID("mounted");
 
-	@Override public @NotNull MutableText defineDismountHint(
+	@Override public @NotNull MutableText getDismountHint(
 			MutableText vanillaHint, Text sneakKeybind, Text jumpKeybind,
 			Text attackKeybind, Text forwardKeybind, Text backwardKeybind
 	) {
