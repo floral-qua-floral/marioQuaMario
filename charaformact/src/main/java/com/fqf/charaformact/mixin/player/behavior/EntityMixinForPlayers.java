@@ -7,6 +7,8 @@ import net.minecraft.block.BlockState;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.EntityPose;
 import net.minecraft.entity.MovementType;
+import net.minecraft.fluid.Fluid;
+import net.minecraft.registry.tag.TagKey;
 import net.minecraft.server.network.ServerPlayerEntity;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.Vec3d;
@@ -35,6 +37,10 @@ public abstract class EntityMixinForPlayers {
 	@Shadow public abstract Vec3d getPos();
 
 	@Shadow public abstract boolean isSprinting();
+
+	@Shadow public abstract boolean hasNoGravity();
+
+	@Shadow public abstract void setNoGravity(boolean noGravity);
 
 	@Inject(method = "onStartedTrackingBy", at = @At("HEAD"))
 	public void syncCfaDataToTracker(ServerPlayerEntity player, CallbackInfo ci) {
@@ -94,5 +100,11 @@ public abstract class EntityMixinForPlayers {
 	@WrapMethod(method = "move")
 	public void wrapMove(MovementType movementType, Vec3d movement, Operation<Void> original) {
 		original.call(movementType, movement);
+	}
+
+	/** @noinspection BooleanMethodIsAlwaysInverted*/ // jesse what are you talking about
+	@WrapMethod(method = "updateMovementInFluid")
+	public boolean wrapUpdateMovementInFluid(TagKey<Fluid> tag, double speed, Operation<Boolean> original) {
+		return original.call(tag, speed);
 	}
 }

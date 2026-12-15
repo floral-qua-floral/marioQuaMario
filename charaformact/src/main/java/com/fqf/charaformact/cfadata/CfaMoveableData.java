@@ -20,7 +20,8 @@ import org.jetbrains.annotations.Nullable;
 import org.joml.Vector2d;
 
 import java.util.HashSet;
-import java.util.function.Function;
+import java.util.function.Consumer;
+import java.util.function.Supplier;
 
 public abstract class CfaMoveableData extends CfaPlayerData implements CfaTravelData {
 	// TODO: Make jump capping Mario-specific?
@@ -277,16 +278,6 @@ public abstract class CfaMoveableData extends CfaPlayerData implements CfaTravel
 		ParsedCfaState.restoreAllGroundedResources(this);
 	}
 
-	protected Vec3d getMovementWithFluidPushingAndNudgeVel() {
-		Vec3d motion = this.getPlayer().getVelocity().add(this.getFluidPushingVel()).add(this.nudgeVel);
-		// god i hope this fixes it
-		if(this.isInUnloadedChunks()) {
-			motion = motion.withAxis(Direction.Axis.Y, 0);
-			this.getPlayer().setVelocity(this.getPlayer().getVelocity().withAxis(Direction.Axis.Y, 0));
-		}
-		return motion;
-	}
-
 	public boolean isInUnloadedChunks() {
 		if(this.isServer()) return false;
 
@@ -306,7 +297,56 @@ public abstract class CfaMoveableData extends CfaPlayerData implements CfaTravel
 		ParsedActionHelper.attemptCompressionTransitions(this);
 	}
 
-	public abstract void customTravel(boolean cancelVanillaTravel, double forwardInput, double strafeInput, Function<Vec3d, Vec3d> livingEntityTravel);
+	public abstract void customTravel(boolean cancelVanillaTravel, double forwardInput, double strafeInput, Consumer<Vec3d> livingEntityTravel);
+
+	// It might make sense to invert the whole "alternate velocity" mechanic - make Character physics use an isolated
+	// custom velocity variable that nothing else can touch, so that all external forces (fans, grappling hooks) will
+	// have a vanilla-like impact on the player's motion. But that seems kind of depressing. And it would also lose fun
+	// interactions like Wind Charges and damage knockback being able to throw character physics into wildly unexpected
+	// values.
+	protected Vec3d alternateVelocity = Vec3d.ZERO;
+	public void doAffectingAlternateVelocity(Runnable task, @Nullable Runnable resetter) {
+		this.doAffectingAlternateVelocity(() -> {
+			task.run();
+			return null;
+		}, resetter);
+	}
+	public <T> T doAffectingAlternateVelocity(Supplier<T> task, @Nullable Runnable resetter) {
+		this.applyModifiedVelocity();
+		Vec3d trueVelocity = this.getVelocity();
+		try {
+			this.setVelocity(this.alternateVelocity);
+			T result = task.get();
+			this.alternateVelocity = this.getVelocity();
+			if(this.alternateVelocity.horizontalLengthSquared() < MathHelper.EPSILON)
+				this.alternateVelocity = Vec3d.ZERO;
+			return result;
+		}
+		finally {
+			this.setVelocity(trueVelocity);
+			if(resetter != null) resetter.run();
+		}
+	}
+
+	// If this is True, then alternate velocity is applied by simply adding it to the vector passed to Entity.move().
+	// If it's False, it's instead applied as a temporary offset during the Action travel. I like False better because
+	// it means that Action Transitions, and other mods' velocity checks, will be able to recognize the movement imposed
+	// by the Alternate Velocity mechanic.
+	private static final boolean CLASSIC_ALTERNATE_VELOCITY = false;
+
+	protected void doActionTravel() {
+		Vec3d velocityOffset = CLASSIC_ALTERNATE_VELOCITY ? Vec3d.ZERO : this.alternateVelocity;
+		this.setVelocity(this.getVelocity().subtract(velocityOffset));
+		this.getAction().travelHook(this);
+		this.setVelocity(this.getVelocity().add(velocityOffset));
+	}
+
+	protected Vec3d getMoveVector() {
+		Vec3d motion = this.getVelocity();
+		if(this.isInUnloadedChunks()) motion = motion.withAxis(Direction.Axis.Y, 0);
+		if(CLASSIC_ALTERNATE_VELOCITY) motion = motion.add(this.alternateVelocity);
+		return motion;
+	}
 
 	public boolean applyLevitation() {
 		StatusEffectInstance levitationEffect = this.getPlayer().getStatusEffect(StatusEffects.LEVITATION);

@@ -38,7 +38,7 @@ import org.joml.Vector2d;
 import org.joml.Vector3f;
 
 import java.util.*;
-import java.util.function.Function;
+import java.util.function.Consumer;
 
 public class CfaMainClientData extends CfaMoveableData implements CfaClientDataImpl {
 	private final ClientPlayerEntity PLAYER;
@@ -210,7 +210,11 @@ public class CfaMainClientData extends CfaMoveableData implements CfaClientDataI
 		this.INPUTS.updateButtons();
 	}
 
-	@Override public void customTravel(boolean cancelVanillaTravel, double forwardInput, double strafeInput, Function<Vec3d, Vec3d> livingEntityTravel) {
+//	private Vec3d livingEntityTravelVelocity = Vec3d.ZERO;
+
+	@Override public void customTravel(boolean cancelVanillaTravel, double forwardInput, double strafeInput, Consumer<Vec3d> livingEntityTravel) {
+		if(!cancelVanillaTravel) this.alternateVelocity = Vec3d.ZERO;
+
 		this.HELD_TRANSITION_PACKETS.clear();
 		this.INPUTS.updateAnalog(forwardInput, strafeInput);
 
@@ -220,20 +224,24 @@ public class CfaMainClientData extends CfaMoveableData implements CfaClientDataI
 
 		ParsedCfaState.conditionallyRestoreGroundedResources(this);
 
-		this.getAction().travelHook(this);
+		this.doActionTravel();
 
 		ParsedActionHelper.attemptTransitions(this, TransitionPhase.INPUT);
 
+
 		this.applyModifiedVelocity();
 
-		this.RECORDED_COLLISIONS.clear();
-		this.RECORDED_COLLISIONS.storedVelocity = this.getPlayer().getVelocity();
-		this.RECORDED_COLLISIONS.COLLIDED[0] = false; this.RECORDED_COLLISIONS.REFLECTS[0] = false;
-		this.RECORDED_COLLISIONS.COLLIDED[1] = false; this.RECORDED_COLLISIONS.REFLECTS[1] = false;
-		this.RECORDED_COLLISIONS.COLLIDED[2] = false; this.RECORDED_COLLISIONS.REFLECTS[2] = false;
-		Vec3d movement = this.getMovementWithFluidPushingAndNudgeVel();
-		this.preemptMovement(movement);
-		if(cancelVanillaTravel) this.getPlayer().move(MovementType.SELF, movement);
+		if(cancelVanillaTravel) {
+			Vec3d movement = this.getMoveVector();
+			this.wrapMovement(movement, () -> {
+				// Movement gets preempted for bapping before this block of code occurs.
+				this.getPlayer().move(MovementType.SELF, movement);
+				livingEntityTravel.accept(this.alternateVelocity);
+			});
+		}
+		else {
+			livingEntityTravel.accept(this.getPlayer().getVelocity());
+		}
 
 		this.WALL_INFO.calculatedInputs = false;
 
@@ -245,7 +253,6 @@ public class CfaMainClientData extends CfaMoveableData implements CfaClientDataI
 				this.getPlayer().setVelocity(this.getPlayer().getVelocity().withAxis(Direction.Axis.Y, -0.1));
 		// ^ Needed for Presence Footsteps compatibility
 
-		this.getPlayer().updateLimbs(false);
 	}
 
 	public final List<CustomPayload> HELD_TRANSITION_PACKETS = new ArrayList<>();
@@ -512,12 +519,22 @@ public class CfaMainClientData extends CfaMoveableData implements CfaClientDataI
 		return this.RECORDED_COLLISIONS;
 	}
 
-	private void preemptMovement(Vec3d movement) {
+	public void wrapMovement(Vec3d movement, Runnable moveMethod) {
+		this.RECORDED_COLLISIONS.clear();
+		this.RECORDED_COLLISIONS.storedVelocity = this.getPlayer().getVelocity();
+		this.RECORDED_COLLISIONS.COLLIDED[0] = false; this.RECORDED_COLLISIONS.REFLECTS[0] = false;
+		this.RECORDED_COLLISIONS.COLLIDED[1] = false; this.RECORDED_COLLISIONS.REFLECTS[1] = false;
+		this.RECORDED_COLLISIONS.COLLIDED[2] = false; this.RECORDED_COLLISIONS.REFLECTS[2] = false;
+
 		boolean shouldRecalculate;
 		do {
 			shouldRecalculate = preemptMovementAndOptionallyRecalculate(movement);
 		}
 		while(shouldRecalculate);
+
+		moveMethod.run();
+
+		// TODO: Try and find any Sable blocks that we've hit?
 	}
 
 	private boolean preemptMovementAndOptionallyRecalculate(Vec3d movement) {

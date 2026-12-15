@@ -1,6 +1,5 @@
 package com.fqf.charaformact.mixin.player.behavior;
 
-import com.fqf.charaformact.CharaFormAct;
 import com.fqf.charaformact.appearance.ParsedCommonAppearance;
 import com.fqf.charaformact.bapping.BlockBappingUtil;
 import com.fqf.charaformact.cfadata.CfaMoveableData;
@@ -17,14 +16,13 @@ import com.llamalad7.mixinextras.injector.wrapmethod.WrapMethod;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import net.minecraft.block.BlockState;
-import net.minecraft.entity.Entity;
-import net.minecraft.entity.EntityDimensions;
-import net.minecraft.entity.EntityPose;
-import net.minecraft.entity.LivingEntity;
+import net.minecraft.entity.*;
 import net.minecraft.entity.damage.DamageSource;
 import net.minecraft.entity.player.PlayerAbilities;
 import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.entity.player.PlayerModelPart;
+import net.minecraft.fluid.Fluid;
+import net.minecraft.registry.tag.TagKey;
 import net.minecraft.server.network.ServerPlayerEntity;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.MathHelper;
@@ -55,6 +53,8 @@ public abstract class PlayerEntityMixin extends LivingEntityMixinForPlayers impl
 		if(data.isEnabled()) data.tick();
 	}
 
+	@Unique private boolean cancelNextMovement;
+
 	@WrapMethod(method = "travel")
 	private void replaceTravel(Vec3d movementInput, Operation<Void> original) {
 		if(
@@ -62,20 +62,29 @@ public abstract class PlayerEntityMixin extends LivingEntityMixinForPlayers impl
 				&& moveableData.doCustomTravel(true)
 		) {
 			boolean cancelVanillaTravel = moveableData.actionPreventsVanillaTravel();
-			moveableData.customTravel(cancelVanillaTravel, movementInput.z, movementInput.x,
-					cancelVanillaTravel ? inputVelocity -> { // FIXME vanilla travel
+			moveableData.customTravel(cancelVanillaTravel, movementInput.z, movementInput.x, cancelVanillaTravel
+					? inputVelocity -> {
 						// We're replacing vanilla travel
-						CharaFormAct.LOGGER.info("vanilla travelly");
-
-						return Vec3d.ZERO;
+						boolean trueHasNoGravity = this.hasNoGravity();
+						moveableData.doAffectingAlternateVelocity(() -> {
+							this.setNoGravity(true);
+							this.cancelNextMovement = true;
+							original.call(Vec3d.ZERO);
+						}, () -> {
+							this.setNoGravity(trueHasNoGravity);
+							this.cancelNextMovement = false;
+						});
 					}
-					: inputVelocity -> {
-						// Vanilla travel should still occur
-						return inputVelocity;
-					}
+					: inputVelocity -> original.call(movementInput)
 			);
 		}
 		else original.call(movementInput);
+	}
+
+	@Override
+	public void wrapMove(MovementType movementType, Vec3d movement, Operation<Void> original) {
+		if(this.cancelNextMovement) this.cancelNextMovement = false;
+		else super.wrapMove(movementType, movement, original);
 	}
 
 	@Inject(method = "updatePose", at = @At("HEAD"))
@@ -90,10 +99,17 @@ public abstract class PlayerEntityMixin extends LivingEntityMixinForPlayers impl
 			cir.setReturnValue(false);
 	}
 
-	@Inject(method = "isPushedByFluids", at = @At("HEAD"), cancellable = true)
-	private void preventVanillaFluidPushing(CallbackInfoReturnable<Boolean> cir) {
-		if(cfa$getCfaData().doCustomTravel(false))
-			cir.setReturnValue(false);
+//	@Inject(method = "isPushedByFluids", at = @At("HEAD"), cancellable = true)
+//	private void preventVanillaFluidPushing(CallbackInfoReturnable<Boolean> cir) {
+//		if(cfa$getCfaData().doCustomTravel(false))
+//			cir.setReturnValue(false);
+//	}
+
+	@Override
+	public boolean wrapUpdateMovementInFluid(TagKey<Fluid> tag, double speed, Operation<Boolean> original) {
+		if(this.cfa$getCfaData() instanceof CfaMoveableData moveableData && moveableData.isEnabled())
+			return moveableData.doAffectingAlternateVelocity(() -> super.wrapUpdateMovementInFluid(tag, speed, original), null);
+		return super.wrapUpdateMovementInFluid(tag, speed, original);
 	}
 
 	@WrapMethod(method = "getBaseDimensions")
@@ -219,12 +235,7 @@ public abstract class PlayerEntityMixin extends LivingEntityMixinForPlayers impl
 	@Override
 	public void pushAwayFromMixin(Entity entity, Operation<Void> original) {
 		if(this.cfa$getCfaData() instanceof CfaMoveableData data && data.doCustomTravel(false)) {
-			// Entity pushing affects special nudgeVel, which follows vanilla-like physics
-			Vec3d trueVelocity = this.getVelocity();
-			this.setVelocity(data.nudgeVel);
-			super.pushAwayFromMixin(entity, original);
-			data.nudgeVel = this.getVelocity();
-			this.setVelocity(trueVelocity);
+			data.doAffectingAlternateVelocity(() -> super.pushAwayFromMixin(entity, original), null);
 		}
 		else super.pushAwayFromMixin(entity, original);
 	}

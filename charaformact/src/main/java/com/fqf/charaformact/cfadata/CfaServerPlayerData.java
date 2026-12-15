@@ -30,7 +30,7 @@ import org.jetbrains.annotations.Nullable;
 import java.util.HashSet;
 import java.util.Objects;
 import java.util.Set;
-import java.util.function.Function;
+import java.util.function.Consumer;
 
 public class CfaServerPlayerData extends CfaMoveableData implements CfaAuthoritativeData {
 	private final ServerPlayerEntity PLAYER;
@@ -216,19 +216,33 @@ public class CfaServerPlayerData extends CfaMoveableData implements CfaAuthorita
 	}
 
 	@Override
-	public void customTravel(boolean cancelVanillaTravel, double forwardInput, double strafeInput, Function<Vec3d, Vec3d> livingEntityTravel) {
+	public void customTravel(boolean cancelVanillaTravel, double forwardInput, double strafeInput, Consumer<Vec3d> livingEntityTravel) {
+		if(!cancelVanillaTravel) this.alternateVelocity = Vec3d.ZERO;
+
 		ParsedActionHelper.attemptTransitions(this, TransitionPhase.BASIC);
 		// Check for Elytra and Creative Flight
 		ParsedActionHelper.attemptTransitions(this, TransitionPhase.WORLD_COLLISION_EARLY);
 
 		ParsedCfaState.conditionallyRestoreGroundedResources(this);
 
+		this.setVelocity(this.getVelocity().subtract(this.alternateVelocity));
 		this.getAction().travelHook(this);
+		this.setVelocity(this.getVelocity().add(this.alternateVelocity));
 
 		ParsedActionHelper.attemptTransitions(this, TransitionPhase.INPUT);
 
 		this.applyModifiedVelocity();
-		if(cancelVanillaTravel) this.getPlayer().move(MovementType.SELF, this.getMovementWithFluidPushingAndNudgeVel());
+
+		if(cancelVanillaTravel) {
+			Vec3d movement = this.getMoveVector();
+			this.getPlayer().move(MovementType.SELF, movement);
+			livingEntityTravel.accept(this.alternateVelocity);
+
+//			CharaFormAct.LOGGER.info("Alternate velocity on SERVER: {}", this.alternateVelocity);
+		}
+		else {
+			livingEntityTravel.accept(this.getPlayer().getVelocity());
+		}
 
 		ParsedActionHelper.attemptTransitions(this, TransitionPhase.WORLD_COLLISION);
 

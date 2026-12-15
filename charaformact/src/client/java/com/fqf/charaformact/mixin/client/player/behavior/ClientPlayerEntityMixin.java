@@ -161,7 +161,15 @@ public abstract class ClientPlayerEntityMixin extends PlayerEntityMixin implemen
 	// From EntityMixinForPlayers:
 	@Override
 	public void wrapMove(MovementType movementType, Vec3d movement, Operation<Void> original) {
-		// Preempt movement with bapping here, instead of inside the travel method??
+		// If the player is doing vanilla movement, preempt their motion here, since it will have been modified by
+		// LivingEntity.travel in the time since the CfaData last got to see it.
+		if(movementType == MovementType.SELF) {
+			CfaMainClientData data = this.cfa$getCfaData();
+			if(data.doCustomTravel(true) && !data.actionPreventsVanillaTravel()) {
+				data.wrapMovement(movement, () -> super.wrapMove(movementType, movement, original));
+				return;
+			}
+		}
 		super.wrapMove(movementType, movement, original);
 	}
 
