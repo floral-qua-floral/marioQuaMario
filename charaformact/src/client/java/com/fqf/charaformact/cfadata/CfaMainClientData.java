@@ -6,6 +6,7 @@ import com.fqf.charaformact.bapping.BlockBappingUtil;
 import com.fqf.charaformact.cfadata.equipment.PlayerEquipmentData;
 import com.fqf.charaformact.cfadata.util.ActiveAnimation;
 import com.fqf.charaformact.cfadata.util.AdvancedArrangement;
+import com.fqf.charaformact.compat.optional.SableCompatSafe;
 import com.fqf.charaformact.registries.ParsedCfaState;
 import com.fqf.charaformact.registries.actions.AbstractParsedAction;
 import com.fqf.charaformact.registries.actions.ParsedActionHelper;
@@ -532,9 +533,11 @@ public class CfaMainClientData extends CfaMoveableData implements CfaClientDataI
 		}
 		while(shouldRecalculate);
 
+		Box boxBeforeMove = this.getPlayer().getBoundingBox();
+		Vec3d priorPos = this.getPlayer().getPos();
 		moveMethod.run();
 
-		// TODO: Try and find any Sable blocks that we've hit?
+		SableCompatSafe.tryPostHocSableBaps(this.getPlayer(), priorPos, boxBeforeMove);
 	}
 
 	private boolean preemptMovementAndOptionallyRecalculate(Vec3d movement) {
@@ -581,7 +584,7 @@ public class CfaMainClientData extends CfaMoveableData implements CfaClientDataI
 		return box;
 	}
 
-	public boolean collideWithBlockAndOptionallyRecalculate(BlockPos pos, Direction direction) {
+	private boolean collideWithBlockAndOptionallyRecalculate(BlockPos pos, Direction direction) {
 		BapResult bapResult;
 		int bapStrength = this.getBapStrength(direction);
 		if(bapStrength == 0)

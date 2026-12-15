@@ -51,7 +51,8 @@ public class CfaClientEventListeners {
 					continue;
 				}
 
-				Triple<Vec3d, Vector3dc, Quaternionf> brittleBlockPosAndOrientation = SableCompatSafe.getPosAndOrientation(world, pos);
+				Triple<Vec3d, Vector3dc, Quaternionf> brittleBlockPosAndOrientation =
+						SableCompatSafe.getPosAndOrientation(world, pos, BlockBappingClientUtil.getTickDelta());
 				Vec3d brittleBlockPos = brittleBlockPosAndOrientation.getLeft();
 				Vector3dc brittleBlockScale = brittleBlockPosAndOrientation.getMiddle();
 				Quaternionf brittleBlockOrientation = brittleBlockPosAndOrientation.getRight();

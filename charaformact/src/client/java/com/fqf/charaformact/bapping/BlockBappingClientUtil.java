@@ -26,9 +26,10 @@ public class BlockBappingClientUtil {
 	}
 
 	public static void renderBumpedBlock(ClientWorld world, WorldBapsInfo worldBaps, MatrixStack matrixStack, Vec3d cameraPos, BlockPos pos, boolean isBrittle) {
-		Vec3d bumpOffset = BlockBappingClientUtil.calculateDubiousOffset(worldBaps, pos, BlockBappingClientUtil.getTickDelta());
+		float tickDelta = BlockBappingClientUtil.getTickDelta();
+		Vec3d bumpOffset = BlockBappingClientUtil.calculateDubiousOffset(worldBaps, pos, tickDelta);
 
-		Triple<Vec3d, Vector3dc, Quaternionf> bumpedBlockPosAndOrientation = SableCompatSafe.getPosAndOrientation(world, pos);
+		Triple<Vec3d, Vector3dc, Quaternionf> bumpedBlockPosAndOrientation = SableCompatSafe.getPosAndOrientation(world, pos, tickDelta);
 		Vec3d bumpedBlockPos = bumpedBlockPosAndOrientation.getLeft();
 		Vector3dc bumpedBlockScale = bumpedBlockPosAndOrientation.getMiddle();
 		Quaternionf bumpedBlockOrientation = bumpedBlockPosAndOrientation.getRight();

@@ -11,16 +11,11 @@ import net.minecraft.util.shape.VoxelShape;
 import net.minecraft.world.BlockCollisionSpliterator;
 import net.minecraft.world.CollisionView;
 import org.jetbrains.annotations.NotNull;
-import org.jetbrains.annotations.Nullable;
 
 import java.util.HashSet;
 import java.util.Set;
 
 public class BlockCollisionFinder {
-	public static Set<BlockPos> getCollidedBlockPositions(Entity movingEntity, double motion, Direction.Axis axis) {
-		return getCollidedBlockPositions(movingEntity, movingEntity.getBoundingBox(), motion, axis).left();
-	}
-
 	// Get a list of collided block positions AND the maximum distance that the bounding box can move on the given axis
 	// until it hits those block positions.
 	public static ObjectDoublePair<Set<BlockPos>> getCollidedBlockPositions(Entity movingEntity, Box box, double motion, Direction.Axis axis) {
@@ -49,7 +44,7 @@ public class BlockCollisionFinder {
 		return new ObjectDoubleImmutablePair<>(collideWithBlockPositions, absSmallestOffsetFound * Math.signum(motion));
 	}
 
-	private static Iterable<VoxelShapeWithBlockPos> getBlockCollisionsWithPositions(
+	public static Iterable<VoxelShapeWithBlockPos> getBlockCollisionsWithPositions(
 			CollisionView world,
 			Entity movingEntity,
 			Box box
@@ -57,7 +52,7 @@ public class BlockCollisionFinder {
 		return () -> new BlockCollisionSpliterator<>(world, movingEntity, box, false, (pos, voxelShape) -> new VoxelShapeWithBlockPos(voxelShape, pos.toImmutable()));
 	}
 
-	private record VoxelShapeWithBlockPos(@NotNull VoxelShape shape, @Nullable BlockPos pos) {
+	public record VoxelShapeWithBlockPos(@NotNull VoxelShape shape, @NotNull BlockPos pos) {
 
 	}
 }

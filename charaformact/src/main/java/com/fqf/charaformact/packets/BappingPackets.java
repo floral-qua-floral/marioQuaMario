@@ -3,6 +3,7 @@ package com.fqf.charaformact.packets;
 import com.fqf.charaformact.CharaFormAct;
 import com.fqf.charaformact.bapping.BlockBappingUtil;
 import com.fqf.charaformact.cfadata.CfaServerPlayerData;
+import com.fqf.charaformact.compat.optional.SableCompatSafe;
 import com.fqf.charaformact.registries.RegistryManager;
 import com.fqf.charaformact.registries.actions.AbstractParsedAction;
 import com.fqf.charaformact_api.interfaces.BapResult;
@@ -47,7 +48,10 @@ public class BappingPackets {
 
 			AbstractParsedAction bappingAction = RegistryManager.ACTIONS.getOrThrow(payload.action);
 			ServerPlayerEntity player = context.player();
-			if(data.recentlyInAction(bappingAction) && payload.pos.isWithinDistance(player.getPos(), Math.max(player.getWidth(), player.getHeight()) + 3))
+			if(data.recentlyInAction(bappingAction) && (
+					payload.pos.isWithinDistance(player.getPos(), Math.max(player.getWidth(), player.getHeight()) + 3)
+					|| SableCompatSafe.SABLE_PRESENT // TODO: This should be smarter :(
+			))
 				BlockBappingUtil.attemptBap(
 						data,
 						player.getServerWorld(),
