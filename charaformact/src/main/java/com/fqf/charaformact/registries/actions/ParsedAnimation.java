@@ -9,13 +9,13 @@ import net.minecraft.util.Identifier;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
-import java.util.EnumSet;
+import java.util.Set;
 
 public class ParsedAnimation {
 	public final @NotNull AnimationDefinition DEFINITION;
 
 	public final @Nullable Identifier ID;
-	public final @NotNull EnumSet<AnimationFlag> FLAGS;
+	public final @NotNull Set<AnimationFlag> FLAGS;
 	public final boolean USE_DEGREES;
 
 	public ParsedAnimation(@NotNull AnimationDefinition definition) {
@@ -25,8 +25,8 @@ public class ParsedAnimation {
 		this.USE_DEGREES = !this.FLAGS.contains(AnimationFlag.USE_RADIANS);
 	}
 
-	public @NotNull EnumSet<AnimationFlag.Execution> getExecutionFlags(CfaAnimatingData data, Identifier prevAnimationID) {
-		return this.DEFINITION.chooseExecutionFlags(data, prevAnimationID).clone();
+	public @NotNull Set<AnimationFlag.Execution> getExecutionFlags(CfaAnimatingData data, Identifier prevAnimationID) {
+		return this.DEFINITION.chooseExecutionFlags(data, prevAnimationID);
 	}
 
 	public void arrangeModel(Arrangement modelTranslation, CfaAnimatingData data, float animationTime) {

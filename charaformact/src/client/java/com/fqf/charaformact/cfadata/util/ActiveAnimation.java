@@ -9,11 +9,12 @@ import org.jetbrains.annotations.Contract;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.EnumSet;
+import java.util.Set;
 
 public abstract class ActiveAnimation {
 	public final CfaAppearanceData<?> OWNER;
 	public final ParsedAnimation ANIMATION;
-	public final EnumSet<AnimationFlag.Execution> EXECUTION_FLAGS;
+	public final Set<AnimationFlag.Execution> EXECUTION_FLAGS;
 
 	private final long START_TIME;
 
@@ -39,7 +40,10 @@ public abstract class ActiveAnimation {
 		if(this.OWNER.actionAnimation == null) previousAnimationID = null;
 		else previousAnimationID = this.OWNER.actionAnimation.ANIMATION.ID;
 
-		this.EXECUTION_FLAGS = animation.getExecutionFlags(owner.DATA, previousAnimationID);
+		Set<AnimationFlag.Execution> executionFlagsFromFlagger = animation.getExecutionFlags(owner.DATA, previousAnimationID);
+		this.EXECUTION_FLAGS = executionFlagsFromFlagger.isEmpty()
+				? EnumSet.noneOf(AnimationFlag.Execution.class)
+				: EnumSet.copyOf(executionFlagsFromFlagger);
 
 		// If this is the EXACT same animation (happens often with Jump Cap transitions), then don't reset progress
 		if(

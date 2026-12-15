@@ -24,7 +24,7 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
-import java.util.EnumSet;
+import java.util.Set;
 
 @Mixin(BipedEntityModel.class)
 public abstract class BipedEntityModelMixin<T extends LivingEntity> extends AnimalModel<T> {
@@ -60,7 +60,7 @@ public abstract class BipedEntityModelMixin<T extends LivingEntity> extends Anim
 
 				ActiveAnimation animation = player.cfa$getAppearanceData().getCurrentAnimation();
 				if(animation != null) {
-					EnumSet<AnimationFlag> flags = animation.ANIMATION.FLAGS;
+					Set<AnimationFlag> flags = animation.ANIMATION.FLAGS;
 					boolean mirrored = animation.EXECUTION_FLAGS.contains(AnimationFlag.Execution.MIRROR);
 					rightArmRef.set(getMirroredFlagStatus(flags, AnimationFlag.NO_RIGHT_ARM_SWING, mirrored));
 					leftArmRef.set(getMirroredFlagStatus(flags, AnimationFlag.NO_LEFT_ARM_SWING, mirrored));
@@ -74,7 +74,7 @@ public abstract class BipedEntityModelMixin<T extends LivingEntity> extends Anim
 	}
 
 	@Unique
-	private static boolean getMirroredFlagStatus(EnumSet<AnimationFlag> flags, AnimationFlag flag, boolean mirror) {
+	private static boolean getMirroredFlagStatus(Set<AnimationFlag> flags, AnimationFlag flag, boolean mirror) {
 		return flags.contains(mirror ? switch(flag) {
 			case NO_RIGHT_ARM_SWING -> AnimationFlag.NO_LEFT_ARM_SWING;
 			case NO_LEFT_ARM_SWING -> AnimationFlag.NO_RIGHT_ARM_SWING;

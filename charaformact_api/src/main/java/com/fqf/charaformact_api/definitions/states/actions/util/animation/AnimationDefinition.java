@@ -5,8 +5,10 @@ import net.minecraft.util.Identifier;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
+import java.util.Collections;
 import java.util.EnumSet;
 import java.util.Objects;
+import java.util.Set;
 import java.util.function.BiFunction;
 
 /**
@@ -17,8 +19,8 @@ import java.util.function.BiFunction;
 public abstract class AnimationDefinition {
 	public static AnimationDefinition of(
 			Identifier id,
-			EnumSet<AnimationFlag> flags,
-			BiFunction<CfaAnimatingData, Identifier, EnumSet<AnimationFlag.Execution>> executionFlagger,
+			Set<AnimationFlag> flags,
+			BiFunction<CfaAnimatingData, Identifier, Set<AnimationFlag.Execution>> executionFlagger,
 			ArrangementMutator modelArranger,
 			PostureMutator postureMutator
 	) {
@@ -26,14 +28,14 @@ public abstract class AnimationDefinition {
 	}
 
 	public static AnimationDefinition of(
-			EnumSet<AnimationFlag> flags,
+			Set<AnimationFlag> flags,
 			PostureMutator mutator
 	) {
 		return of(null, flags, null, null, mutator);
 	}
 
 	public static AnimationDefinition of(
-			EnumSet<AnimationFlag> flags,
+			Set<AnimationFlag> flags,
 			ArrangementMutator modelArranger,
 			PostureMutator mutator
 	) {
@@ -48,16 +50,16 @@ public abstract class AnimationDefinition {
 	}
 
 	public static AnimationDefinition of(
-			EnumSet<AnimationFlag> flags,
-			BiFunction<CfaAnimatingData, Identifier, EnumSet<AnimationFlag.Execution>> executionFlagger,
+			Set<AnimationFlag> flags,
+			BiFunction<CfaAnimatingData, Identifier, Set<AnimationFlag.Execution>> executionFlagger,
 			PostureMutator mutator
 	) {
 		return of(null, flags, executionFlagger, null, mutator);
 	}
 
 	public static AnimationDefinition of(
-			EnumSet<AnimationFlag> flags,
-			BiFunction<CfaAnimatingData, Identifier, EnumSet<AnimationFlag.Execution>> executionFlagger,
+			Set<AnimationFlag> flags,
+			BiFunction<CfaAnimatingData, Identifier, Set<AnimationFlag.Execution>> executionFlagger,
 			ArrangementMutator modelArranger,
 			PostureMutator mutator
 	) {
@@ -65,7 +67,7 @@ public abstract class AnimationDefinition {
 	}
 
 	public static AnimationDefinition of(
-			BiFunction<CfaAnimatingData, Identifier, EnumSet<AnimationFlag.Execution>> executionFlagger,
+			BiFunction<CfaAnimatingData, Identifier, Set<AnimationFlag.Execution>> executionFlagger,
 			PostureMutator mutator
 	) {
 		return of(null, null, executionFlagger, null, mutator);
@@ -76,7 +78,7 @@ public abstract class AnimationDefinition {
 	}
 
 	public static AnimationDefinition layerModelArranger(AnimationDefinition animation, ArrangementMutator modelArranger) {
-		return of(animation.getID(), animation.defineFlags().clone(), animation::chooseExecutionFlags,
+		return of(animation.getID(), animation.defineFlags(), animation::chooseExecutionFlags,
 				(arrangement, data, animationTime, helper) -> {
 						animation.arrangeModel(arrangement, data, animationTime, helper);
 						modelArranger.mutateArrangement(arrangement, data, animationTime, helper);
@@ -85,7 +87,7 @@ public abstract class AnimationDefinition {
 	}
 
 	public static AnimationDefinition layerPostureMutator(AnimationDefinition animation, PostureMutator mutator) {
-		return of(animation.getID(), animation.defineFlags().clone(), animation::chooseExecutionFlags, animation::arrangeModel,
+		return of(animation.getID(), animation.defineFlags(), animation::chooseExecutionFlags, animation::arrangeModel,
 				(posture, data, animationTime, helper) -> {
 						animation.mutatePosture(posture, data, animationTime, helper);
 						mutator.mutatePosture(posture, data, animationTime, helper);
@@ -94,9 +96,9 @@ public abstract class AnimationDefinition {
 	}
 
 	public abstract @Nullable Identifier getID(); // Optional. This is only here so it may be used by chooseExecutionFlags.
-	public abstract @NotNull EnumSet<AnimationFlag> defineFlags();
+	public abstract @NotNull Set<AnimationFlag> defineFlags();
 
-	public abstract @NotNull EnumSet<AnimationFlag.Execution> chooseExecutionFlags(CfaAnimatingData data, @Nullable Identifier prevAnimationID);
+	public abstract @NotNull Set<AnimationFlag.Execution> chooseExecutionFlags(CfaAnimatingData data, @Nullable Identifier prevAnimationID);
 
 	public abstract void arrangeModel(Arrangement arrangement, CfaAnimatingData data, float animationTime, AnimationHelper helper);
 
@@ -104,38 +106,39 @@ public abstract class AnimationDefinition {
 
 	private static class AnimationDefinitionImpl extends AnimationDefinition {
 		private final @Nullable Identifier ID;
-		private final @NotNull EnumSet<AnimationFlag> FLAGS;
-		private final @NotNull BiFunction<CfaAnimatingData, Identifier, EnumSet<AnimationFlag.Execution>> EXECUTION_FLAGGER;
+		private final @NotNull Set<AnimationFlag> FLAGS;
+		private final @NotNull BiFunction<CfaAnimatingData, Identifier, Set<AnimationFlag.Execution>> EXECUTION_FLAGGER;
 		private final @NotNull ArrangementMutator MODEL_ARRANGER;
 		private final @NotNull PostureMutator POSTURE_MUTATOR;
 
 		private static final ArrangementMutator EMPTY_MUTATOR = (arrangement, data, animationTime, helper) -> {};
-		private static final EnumSet<AnimationFlag> EMPTY_FLAGS = EnumSet.noneOf(AnimationFlag.class);
-		private static final EnumSet<AnimationFlag.Execution> EMPTY_EXECUTION = EnumSet.noneOf(AnimationFlag.Execution.class);
-		private static final BiFunction<CfaAnimatingData, Identifier, EnumSet<AnimationFlag.Execution>> EMPTY_FLAGGER =
+		private static final PostureMutator EMPTY_POSTURE_MUTATOR = (posture, data, animationTime, helper) -> {};
+		private static final Set<AnimationFlag> EMPTY_FLAGS = Collections.unmodifiableSet(EnumSet.noneOf(AnimationFlag.class));
+		private static final Set<AnimationFlag.Execution> EMPTY_EXECUTION = EnumSet.noneOf(AnimationFlag.Execution.class);
+		private static final BiFunction<CfaAnimatingData, Identifier, Set<AnimationFlag.Execution>> EMPTY_FLAGGER =
 				(data, prevAnimation) -> EMPTY_EXECUTION;
 
 		private AnimationDefinitionImpl(
 				@Nullable Identifier id,
-				@Nullable EnumSet<AnimationFlag> flags,
-				@Nullable BiFunction<CfaAnimatingData, Identifier, EnumSet<AnimationFlag.Execution>> executionFlagChooser,
+				@Nullable Set<AnimationFlag> flags,
+				@Nullable BiFunction<CfaAnimatingData, Identifier, Set<AnimationFlag.Execution>> executionFlagChooser,
 				@Nullable ArrangementMutator modelArranger,
-				@NotNull PostureMutator postureMutator
+				@Nullable PostureMutator postureMutator
 		) {
 			this.ID = id;
-			this.FLAGS = Objects.requireNonNullElse(flags, EMPTY_FLAGS);
+			this.FLAGS = (flags == null || flags.isEmpty()) ? EMPTY_FLAGS : Collections.unmodifiableSet(EnumSet.copyOf(flags));
 			this.EXECUTION_FLAGGER = Objects.requireNonNullElse(executionFlagChooser, EMPTY_FLAGGER);
 			this.MODEL_ARRANGER = Objects.requireNonNullElse(modelArranger, EMPTY_MUTATOR);
-			this.POSTURE_MUTATOR = Objects.requireNonNull(postureMutator, "Why are you trying to make an animation that does nothing??");
+			this.POSTURE_MUTATOR = Objects.requireNonNullElse(postureMutator, EMPTY_POSTURE_MUTATOR);
 		}
 
 		@Override public @Nullable Identifier getID() {
 			return this.ID;
 		}
-		@Override public @NotNull EnumSet<AnimationFlag> defineFlags() {
+		@Override public @NotNull Set<AnimationFlag> defineFlags() {
 			return this.FLAGS;
 		}
-		@Override public @NotNull EnumSet<AnimationFlag.Execution> chooseExecutionFlags(CfaAnimatingData data, Identifier previousAnimation) {
+		@Override public @NotNull Set<AnimationFlag.Execution> chooseExecutionFlags(CfaAnimatingData data, Identifier previousAnimation) {
 			return this.EXECUTION_FLAGGER.apply(data, previousAnimation);
 		}
 		@Override public void arrangeModel(Arrangement arrangement, CfaAnimatingData data, float animationTime, AnimationHelper helper) {
@@ -148,7 +151,7 @@ public abstract class AnimationDefinition {
 		public AnimationDefinition variate(
 				@Nullable Identifier id,
 				@Nullable EnumSet<AnimationFlag> flags,
-				@Nullable BiFunction<CfaAnimatingData, Identifier, EnumSet<AnimationFlag.Execution>> executionFlagChooser,
+				@Nullable BiFunction<CfaAnimatingData, Identifier, Set<AnimationFlag.Execution>> executionFlagChooser,
 				@Nullable ArrangementMutator translationMutator,
 				@Nullable PostureMutator postureMutator
 		) {
